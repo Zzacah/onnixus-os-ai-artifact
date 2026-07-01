@@ -1,0 +1,1349 @@
+<!doctype html><script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Onnixus Mission Control",
+  "schemaVersion": 1,
+  "mcpTools": [
+    "mcp__674b53a8-55b5-4e51-8f38-35304f441184__lists_get_lists",
+    "mcp__78869ac5-1554-4b6f-932b-b8cc46eaec7b__list_events",
+    "mcp__scheduled-tasks__list_scheduled_tasks",
+    "mcp__scheduled-tasks__create_scheduled_task",
+    "mcp__scheduled-tasks__update_scheduled_task",
+    "mcp__0f84cda9-46f1-46da-bf94-ebc7cdee9c0e__create_file"
+  ],
+  "mcpServerNames": [
+    "Brevo",
+    "Google Calendar",
+    "scheduled-tasks",
+    "scheduled-tasks",
+    "scheduled-tasks",
+    "Google Drive"
+  ],
+  "description": "Onnixus Mission Control: a modular, full-matrix, actionable org dashboard (company / department / brand / dept×brand cell / worker), one node schema rendering every level. LIVE on open: agent run-state (scheduler), TripGoGo email list (Brevo), today's blocks (Calendar). ACTIONABLE: Run now / Pause-Resume any agent; + New agent on any node (create_scheduled_task, approval-gated, prefilled with that node's context); drag-drop file uploads into a Google Drive inbox that onnixus-inbox-sync lands in the local agent folders daily; copy-to-chat prompts on agents and tasks. Structure + product KPIs (MAU/GMV/COGS) baked by onnixus-cockpit-refresh, tagged 'as of' until the onnixus-metrics MCP wrapper makes them live."
+}
+
+/* ── UNIFIED PORTAL TABS & SVG WEB RENDERER ── */
+function toggleTheme(){
+  document.body.classList.toggle('dark-theme');
+  toast("Theme toggled cleanly");
+}
+
+function switchPortalTab(tabId, btn){
+  document.querySelectorAll('.tab-content').forEach(function(c){ c.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  
+  document.getElementById(tabId).classList.add('active');
+  if(btn) btn.classList.add('active');
+  
+  if(tabId === 'tab-web'){
+    setTimeout(renderAgnosticWeb, 50);
+  }
+}
+
+function renderAgnosticWeb(){
+  var svg = document.getElementById('network-svg');
+  if(!svg) return;
+  svg.innerHTML = '';
+  
+  // Custom nodes representing brand-agnostic architecture and physical codebase layout
+  var nodes = [
+    // Column 1: Agnostic Agents (Purple)
+    { id: "planner", name: "Daily Planner", x: 120, y: 80, size: 18, color: "#7c3aed", label: "Agnostic Agent" },
+    { id: "executor", name: "Initiative Executor", x: 120, y: 160, size: 18, color: "#7c3aed", label: "Agnostic Agent" },
+    { id: "triage", name: "Email Triage", x: 120, y: 240, size: 18, color: "#7c3aed", label: "Agnostic Agent" },
+    { id: "bd", name: "BD Agent", x: 120, y: 320, size: 18, color: "#7c3aed", label: "Agnostic Agent" },
+    { id: "content", name: "Content Engine", x: 120, y: 400, size: 18, color: "#7c3aed", label: "Agnostic Agent" },
+    
+    // Column 2: Reusable Skills (Indigo)
+    { id: "skill_model", name: "financial-modeling", x: 280, y: 110, size: 16, color: "#3b3fcc", label: "Agnostic Skill" },
+    { id: "skill_research", name: "account-research", x: 280, y: 190, size: 16, color: "#3b3fcc", label: "Agnostic Skill" },
+    { id: "skill_outreach", name: "draft-outreach", x: 280, y: 270, size: 16, color: "#3b3fcc", label: "Agnostic Skill" },
+    { id: "skill_calendar", name: "content-calendar", x: 280, y: 350, size: 16, color: "#3b3fcc", label: "Agnostic Skill" },
+    
+    // Column 3: Center Routing Layer
+    { id: "router", name: "onnixus-router", x: 450, y: 180, size: 28, color: "#1f6feb", label: "Hub / Router" },
+    { id: "queue", name: "_ops/QUEUE.md", x: 450, y: 320, size: 22, color: "#d97706", label: "Decision Queue" },
+    
+    // Column 4: Brand Context Buckets (Green/Amber)
+    { id: "tripgogo", name: "TripGoGo Bucket", x: 620, y: 80, size: 20, color: "#1f6feb", label: "Brand Context" },
+    { id: "splitgogo", name: "SplitGoGo Bucket", x: 620, y: 160, size: 20, color: "#1d9e75", label: "Brand Context" },
+    { id: "tg4b", name: "TG4B Bucket", x: 620, y: 240, size: 20, color: "#7c3aed", label: "Brand Context" },
+    { id: "jobs", name: "Job Apps Bucket", x: 620, y: 320, size: 20, color: "#8a909a", label: "Personal Context" },
+    { id: "pfin", name: "Personal Fin Bucket", x: 620, y: 400, size: 20, color: "#ba7517", label: "Personal Context" },
+    
+    // Column 5: Physical Storage Roots (Gold/Teal)
+    { id: "claude_dir", name: "~/Claude (Code)", x: 800, y: 120, size: 24, color: "#ba7517", label: "Physical Root" },
+    { id: "docs_dir", name: "~/Documents/Onnixus", x: 800, y: 340, size: 24, color: "#1d9e75", label: "Physical Root" },
+    
+    // Column 6: Actual Codebases & Document Folders
+    { id: "repo_tripgogo", name: "tripgogo-django", x: 960, y: 70, size: 16, color: "#1f6feb", label: "Codebase" },
+    { id: "repo_splitgogo", name: "splitgogo-portal", x: 960, y: 140, size: 16, color: "#1d9e75", label: "Codebase" },
+    { id: "repo_tg4b", name: "wt-splitgogo-integration", x: 960, y: 210, size: 16, color: "#7c3aed", label: "Codebase" },
+    { id: "doc_brand_tgg", name: "Products/TripGoGo", x: 960, y: 300, size: 16, color: "#1f6feb", label: "Business Docs" },
+    { id: "doc_brand_sgg", name: "Products/SplitGoGo", x: 960, y: 370, size: 16, color: "#1d9e75", label: "Business Docs" },
+    { id: "doc_brand_tg4b", name: "Products/TripGoGo for Business", x: 960, y: 440, size: 16, color: "#7c3aed", label: "Business Docs" }
+  ];
+  
+  // Link definitions connecting capabilities, router, buckets, and physical directories
+  var links = [
+    { s: "planner", t: "skill_model" },
+    { s: "executor", t: "skill_model" },
+    { s: "triage", t: "skill_outreach" },
+    { s: "bd", t: "skill_research" },
+    { s: "bd", t: "skill_outreach" },
+    { s: "content", t: "skill_calendar" },
+    
+    { s: "skill_model", t: "router" },
+    { s: "skill_research", t: "router" },
+    { s: "skill_outreach", t: "router" },
+    { s: "skill_calendar", t: "router" },
+    
+    { s: "router", t: "queue" },
+    { s: "router", t: "tripgogo" },
+    { s: "router", t: "splitgogo" },
+    { s: "router", t: "tg4b" },
+    { s: "router", t: "jobs" },
+    { s: "router", t: "pfin" },
+    
+    { s: "tripgogo", t: "claude_dir" },
+    { s: "splitgogo", t: "claude_dir" },
+    { s: "tg4b", t: "claude_dir" },
+    { s: "jobs", t: "claude_dir" },
+    { s: "pfin", t: "claude_dir" },
+    
+    { s: "claude_dir", t: "repo_tripgogo" },
+    { s: "claude_dir", t: "repo_splitgogo" },
+    { s: "claude_dir", t: "repo_tg4b" },
+    
+    { s: "docs_dir", t: "doc_brand_tgg" },
+    { s: "docs_dir", t: "doc_brand_sgg" },
+    { s: "docs_dir", t: "doc_brand_tg4b" },
+    
+    { s: "tripgogo", t: "docs_dir" },
+    { s: "splitgogo", t: "docs_dir" },
+    { s: "tg4b", t: "docs_dir" }
+  ];
+  
+  // Draw Link paths
+  links.forEach(function(l){
+    var sNode = nodes.find(function(n){ return n.id === l.s; });
+    var tNode = nodes.find(function(n){ return n.id === l.t; });
+    if(sNode && tNode){
+      var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', sNode.x);
+      line.setAttribute('y1', sNode.y);
+      line.setAttribute('x2', tNode.x);
+      line.setAttribute('y2', tNode.y);
+      line.setAttribute('stroke', 'rgba(255, 255, 255, 0.08)');
+      line.setAttribute('stroke-width', '2');
+      svg.appendChild(line);
+    }
+  });
+  
+  // Draw Nodes
+  nodes.forEach(function(n){
+    var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.style.cursor = 'pointer';
+    g.onclick = function(){ inspectAgnosticNode(n); };
+    
+    var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', n.x);
+    circle.setAttribute('cy', n.y);
+    circle.setAttribute('r', n.size);
+    circle.setAttribute('fill', n.color);
+    circle.setAttribute('stroke', '#0c0d10');
+    circle.setAttribute('stroke-width', '3');
+    circle.setAttribute('filter', 'drop-shadow(0px 0px 8px ' + n.color + '40)');
+    
+    var text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', n.x);
+    text.setAttribute('y', n.y + n.size + 14);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('fill', '#a0a5ad');
+    text.setAttribute('font-size', '10.5px');
+    text.textContent = n.name;
+    
+    g.appendChild(circle);
+    g.appendChild(text);
+    svg.appendChild(g);
+  });
+}
+
+function inspectAgnosticNode(node){
+  var title = document.getElementById('ins-title');
+  var content = document.getElementById('ins-content');
+  if(!title || !content) return;
+  
+  title.textContent = node.name;
+  
+  var info = '';
+  if(node.id === 'router'){
+    info = '<h4>Core Routing Hub</h4>'
+      + '<p>The orchestrator that receives requests and dynamically deploys agents with the right context.</p>'
+      + '<p><strong>Harness file:</strong> `_ops/agents/on-demand/onnixus-router.md`</p>'
+      + '<p><strong>Trigger:</strong> on-demand</p>'
+      + '<p><strong>Autonomy:</strong> `draft-to-approve`</p>';
+  } else if(node.id === 'queue'){
+    info = '<h4>Unified Decisions Queue</h4>'
+      + '<p>One single, consolidated attention surface where all background actions require human approvals before acting.</p>'
+      + '<p><strong>Physical file:</strong> `_ops/QUEUE.md`</p>'
+      + '<p><strong>State sidecar:</strong> `_ops/queue-state.yaml` (preserves snooze/approve states)</p>';
+  } else if(node.color === '#7c3aed'){ // Agnostic Agent
+    info = '<h4>Brand-Agnostic Agent</h4>'
+      + '<p>An employee agent that decides which brand to work on dynamically based on the route or state.</p>'
+      + '<p><strong>Loads:</strong> `_ops/STANDARD_AGENT_PREAMBLE.md` for behavior</p>'
+      + '<p><strong>Loads:</strong> Department head expertise from `_ops/departments/`</p>';
+  } else if(node.color === '#3b3fcc'){ // Reusable Skills
+    info = '<h4>Agnostic Reusable Skill</h4>'
+      + '<p>A reusable procedure or capability compiled as a standalone markdown format. It does not carry individual brand logic.</p>'
+      + '<p><strong>Location:</strong> `_ops/skills/` or `~/.hermes/skills/`</p>';
+  } else if(node.id === 'claude_dir'){
+    info = '<h4>Claude Root Storage (Physical)</h4>'
+      + '<p><strong>Path:</strong> `/Users/[REDACTED]/Claude`</p>'
+      + '<p>Contains active codebases, the running OS schedules, and active state directories.</p>'
+      + '<p><strong>Key Folders:</strong></p>'
+      + '<ul>'
+      + '  <li>`Scheduled/`: Running cron agent folders</li>'
+      + '  <li>`Projects/`: Local code repositories</li>'
+      + '  <li>`Artifacts/`: Built HTML dashboards</li>'
+      + '</ul>';
+  } else if(node.id === 'docs_dir'){
+    info = '<h4>Documents Root Storage (Physical)</h4>'
+      + '<p><strong>Path:</strong> `/Users/[REDACTED]/Documents/Onnixus`</p>'
+      + '<p>Holds iCloud-synced, phone-accessible durable business strategies, templates, and spreadsheets.</p>'
+      + '<p><strong>Key Folders:</strong></p>'
+      + '<ul>'
+      + '  <li>`_Company/`: Legal agreements & bookkeeping</li>'
+      + '  <li>`_Shared/`: Master templates and assets</li>'
+      + '  <li>`Products/`: Scaffolds per brand</li>'
+      + '</ul>';
+  } else if(node.id.indexOf('repo_') === 0){
+    info = '<h4>Core Repository (Codebase)</h4>'
+      + '<p>The physical code and engineering layout running on the Mac. Connected to GitHub.</p>'
+      + '<p><strong>tripgogo-django:</strong> Consumer itinerary planning engine.</p>'
+      + '<p><strong>splitgogo-portal:</strong> Multi-tenant B2B portal ledger.</p>'
+      + '<p><strong>wt-splitgogo-integration:</strong> SplitGoGo widget embed.</p>';
+  } else if(node.id.indexOf('doc_brand_') === 0){
+    info = '<h4>Product Strategy Folder</h4>'
+      + '<p>Durable physical document folders organized by product line on iCloud.</p>'
+      + '<p><strong>Taxonomy:</strong></p>'
+      + '<ul>'
+      + '  <li>`00_Overview`: PRODUCT.md</li>'
+      + '  <li>`01_Strategy`: Core models</li>'
+      + '  <li>`02_Finance`: Sheets</li>'
+      + '  <li>`04_Marketing`: Brand brief</li>'
+      + '</ul>';
+  } else { // Brand Context Buckets
+    info = '<h4>Brand Context Bucket (Logical)</h4>'
+      + '<p>Brand assets, target lists, goals, and metrics utilized on-demand by agnostic worker agents.</p>'
+      + '<p><strong>Relationship:</strong> Loaded dynamically based on the route; prevents duplication of rules across different brand combinations.</p>';
+  }
+  
+  content.innerHTML = info;
+}
+
+</script>
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Onnixus Mission Control</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --bg-secondary: #f5f6f8;
+  --bg-tertiary: #eef0f3;
+  --text: #1c2024;
+  --text-secondary: #6b7280;
+  --muted: #6b7280;
+  --hint: #9097a1;
+  --border: #e6e8eb;
+  --card: #ffffff;
+  --blue: #1f6feb;
+  --blue-bg: rgba(31, 111, 235, 0.08);
+  --green: #1d9e75;
+  --green-bg: rgba(29, 158, 117, 0.08);
+  --amber: #ba7517;
+  --amber-bg: rgba(186, 117, 23, 0.08);
+  --purple: #7c3aed;
+  --purple-bg: rgba(124, 58, 237, 0.08);
+  --red: #dc2626;
+  --red-bg: rgba(220, 38, 38, 0.08);
+  --gray: #8a909a;
+  --glow: rgba(31, 111, 235, 0.15);
+}
+
+body.dark-theme {
+  --bg: #0c0d10;
+  --bg-secondary: #111317;
+  --bg-tertiary: #181b22;
+  --text: #f0f2f5;
+  --text-secondary: #a0a5ad;
+  --muted: #a0a5ad;
+  --hint: #6b7280;
+  --border: rgba(255, 255, 255, 0.08);
+  --card: #111317;
+  --blue: #58a6ff;
+  --blue-bg: rgba(88, 166, 255, 0.12);
+  --green: #39d353;
+  --green-bg: rgba(57, 211, 83, 0.12);
+  --amber: #f0883e;
+  --amber-bg: rgba(240, 136, 62, 0.12);
+  --purple: #bc8cff;
+  --purple-bg: rgba(188, 140, 255, 0.12);
+  --red: #ff7b72;
+  --red-bg: rgba(255, 123, 114, 0.12);
+  --gray: #8b949e;
+  --glow: rgba(88, 166, 255, 0.15);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  transition: background 0.2s, color 0.2s;
+}
+
+.wrap { max-width: 1100px; margin: 0 auto; padding: 20px 22px 40px; }
+.top { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+h1 { font-size: 21px; margin: 0; font-weight: 650; letter-spacing: -.2px; }
+.meta { font-size: 12px; color: var(--hint); }
+.sub { color: var(--muted); font-size: 12px; margin: 3px 0 10px; }
+
+/* Theme and Tab Bar */
+.header-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.theme-toggle { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 6px 12px; cursor: pointer; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.theme-toggle:hover { background: var(--bg-tertiary); }
+
+.tab-bar { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.tab-btn { background: none; border: none; color: var(--text-secondary); padding: 10px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s ease; }
+.tab-btn:hover { color: var(--text); background: var(--bg-secondary); border-radius: 6px 6px 0 0; }
+.tab-btn.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Original cockpit adjusted components */
+.sync { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 7px 12px; margin: 0 0 14px; font-size: 11.5px; color: var(--muted); }
+.sync b { color: var(--text); font-weight: 600; }
+.src { display: inline-flex; align-items: center; gap: 5px; }
+.src .d { width: 7px; height: 7px; border-radius: [REDACTED_PERCENT]; background: #c2c2c2; }
+.src.on .d { background: #1d9e75; }.src.err .d { background: #ba7517; }.src.wait .d { background: #c9cdd3; animation: pulse 1.1s infinite; }
+@keyframes pulse { [REDACTED_PERCENT] { opacity: .35; } }
+
+.crumb { font-size: 12px; color: var(--muted); margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.crumb a { color: var(--blue); text-decoration: none; cursor: pointer; }.crumb a:hover { text-decoration: underline; }
+.crumb .sep { color: var(--border); }
+
+.nh { display: flex; align-items: center; gap: 10px; margin: 4px 0 2px; flex-wrap: wrap; }
+.nt { font-size: 19px; font-weight: 650; letter-spacing: -.2px; }
+.nk { font-size: 11px; color: #fff; background: var(--gray); padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+.nstatus { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+
+.lbl { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin: 20px 0 8px; display: flex; align-items: center; justify-content: space-between; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 9px; }
+.kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; position: relative; }
+.kpi .k { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+.kpi .n { font-size: 19px; font-weight: 650; margin-top: 1px; letter-spacing: -.3px; }
+.kpi .asof { font-size: 9.5px; color: var(--hint); margin-top: 2px; }
+.lvdot { width: 6px; height: 6px; border-radius: [REDACTED_PERCENT]; background: #1d9e75; display: inline-block; }
+
+.kids { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 11px; }
+.tile { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; text-decoration: none; display: block; color: inherit; cursor: pointer; transition: border-color .12s, box-shadow .12s, transform .12s; }
+.tile:hover { border-color: var(--muted); box-shadow: 0 2px 10px rgba(0,0,0,0.06); transform: translateY(-1px); }
+.tile .th { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tile .tn { font-size: 13.5px; font-weight: 650; }
+.tile .ts { font-size: 12px; color: var(--muted); margin-top: 4px; min-height: 16px; }
+.tile .tmeta { font-size: 11px; color: var(--hint); margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+.dot { width: 8px; height: 8px; border-radius: [REDACTED_PERCENT]; flex: none; }
+
+.rows { background: var(--card); border: 1px solid var(--border); border-radius: 11px; overflow: hidden; }
+.row { font-size: 13px; padding: 8px 13px; border-top: 1px solid var(--border); display: flex; align-items: flex-start; gap: 8px; }
+.row:first-child { border-top: none; }
+.row .rtx { flex: 1; }
+.empty { color: var(--hint); font-style: italic; }
+
+/* Buttons */
+.btns { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0 2px; }
+.btn { font: inherit; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; padding: 6px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .12s, border-color .12s; }
+.btn:hover { background: var(--bg-secondary); border-color: var(--muted); }
+.btn.p { background: var(--blue); border-color: var(--blue); color: #fff; }.btn.p:hover { background: #195fd0; }
+.btn.g { background: var(--green); border-color: var(--green); color: #fff; }.btn.g:hover { background: #188a66; }
+.btn.sm { font-size: 11px; padding: 3px 8px; border-radius: 6px; }
+.btn.ghost { border-color: transparent; color: var(--blue); background: transparent; padding: 3px 6px; }
+.btn.ghost:hover { background: var(--bg-secondary); }
+
+/* Inputs/upload */
+.need { background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px; margin-bottom: 9px; }
+.need .nl { font-size: 13px; font-weight: 600; }
+.need .np { font-size: 11px; color: var(--muted); margin: 2px 0 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.dz { border: 1.5px dashed var(--border); border-radius: 9px; padding: 12px; text-align: center; font-size: 12px; color: var(--muted); cursor: pointer; transition: border-color .12s, background .12s; }
+.dz:hover, .dz.over { border-color: var(--blue); background: var(--glow); color: var(--blue); }
+.dz .up { display: none; }
+
+/* Modal */
+.mask { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: flex-start; justify-content: center; padding: 40px 16px; z-index: 50; }
+.mask.show { display: flex; }
+.modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; max-width: 560px; width: [REDACTED_PERCENT]; padding: 18px 20px; box-shadow: 0 18px 50px rgba(0,0,0,0.4); }
+.modal h3 { margin: 0 0 2px; font-size: 16px; }
+.modal .mh { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+.fld { margin-bottom: 11px; }
+.fld label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+.fld input, .fld select, .fld textarea { width: [REDACTED_PERCENT]; font: inherit; font-size: 13px; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--bg); color: var(--text); }
+.fld textarea { min-height: 150px; resize: vertical; font-size: 12px; line-height: 1.5; }
+.mfoot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+/* Toast */
+#toast { position: fixed; left: [REDACTED_PERCENT]; bottom: 22px; transform: translateX(-[REDACTED_PERCENT]) translateY(20px); background: var(--text); color: var(--bg); font-size: 12.5px; padding: 9px 15px; border-radius: 9px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 60; max-width: [REDACTED_PERCENT]; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+#toast.show { opacity: 1; transform: translateX(-[REDACTED_PERCENT]) translateY(0); }
+.foot { font-size: 11px; color: var(--hint); margin-top: 26px; border-top: 1px solid var(--border); padding-top: 12px; }
+
+/* Interactive SVG Diagram styles */
+.web-container { display: flex; gap: 16px; height: 550px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-secondary); overflow: hidden; position: relative; margin-top: 10px; }
+.web-canvas { flex: 1; background: #0c0d10; position: relative; overflow: auto; }
+.web-inspector { width: 340px; background: var(--bg-tertiary); border-left: 1px solid var(--border); padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.web-inspector h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.web-inspector h4 { margin: 12px 0 4px; font-size: 13px; font-weight: 650; color: var(--text); }
+.web-inspector p { margin: 4px 0 10px; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
+.web-inspector ul { margin: 4px 0; padding-left: 18px; font-size: 12px; color: var(--text-secondary); }
+.web-inspector code { font-family: monospace; font-size: 11px; background: var(--bg); padding: 2px 4px; border-radius: 4px; color: var(--blue); }
+.node-glow { filter: drop-shadow(0px 0px 8px var(--blue)); }
+
+/* Settings structures */
+.settings-box { background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 18px; margin-bottom: 14px; }
+.settings-box h4 { margin: 0 0 10px; font-size: 13.5px; font-weight: 650; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+</style></head>
+<body class="dark-theme"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Onnixus Control Portal</h1>
+      <div class="sub">Unified mission control cockpit, brand-agnostic architecture, and physical-to-logical system mapping.</div>
+    </div>
+    <div class="header-actions">
+      <button class="theme-toggle" onclick="toggleTheme()">🌓 Toggle Theme</button>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchPortalTab('tab-dash', this)">🏢 Cockpit Dashboard</button>
+    <button class="tab-btn" onclick="switchPortalTab('tab-web', this)">🕸️ Org & Context Web</button>
+    <button class="tab-btn" onclick="switchPortalTab('tab-settings', this)">⚙️ Settings Registry</button>
+  </div>
+
+  <!-- Tab 1: Cockpit Dashboard -->
+  <div id="tab-dash" class="tab-content active">
+
+<div class="top"><h1>Onnixus Mission Control</h1><span class="meta" id="mc-meta"></span></div>
+<div class="sub">Onnixus over 3 product brands plus a personal entity (Zach Scott), 9 departments. Drill by department or by brand/entity, both meet at the same cell, then the worker agents. Run agents, feed them files, and spin up new ones in place.</div>
+<div class="sync" id="mc-sync"></div>
+<div class="crumb" id="mc-crumb"></div>
+<div id="mc-root"></div>
+<div class="foot" id="mc-foot"></div>
+  </div> <!-- Close Tab 1 (Dashboard) -->
+
+  <!-- Tab 2: Org & Context Web -->
+  <div id="tab-web" class="tab-content">
+    <div class="top">
+      <div>
+        <h2 style="font-size:16px; margin:0; font-weight:650;">Agnostic Org, Skills, and Physical-to-Logical Folder Map</h2>
+        <div style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">Interactive system architecture: brand-agnostic agents and skills mapped to entities, physical storage roots, and logical codebases. Click any node to inspect.</div>
+      </div>
+    </div>
+
+    <div class="web-container">
+      <div class="web-canvas" id="web-canvas-container">
+        <!-- SVG Interactive Network Graph -->
+        <svg id="network-svg" width="[REDACTED_PERCENT]" height="[REDACTED_PERCENT]" style="background:#0c0d10; border-radius:12px;" viewBox="0 0 1050 560" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div class="web-inspector">
+        <h3 id="ins-title">Context Inspector</h3>
+        <div id="ins-content" style="color:var(--text-secondary); font-size:12.5px;">Click any node to inspect its configurations, active tasks, folder mappings, and codebase relationships.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 3: Settings Registry -->
+  <div id="tab-settings" class="tab-content">
+    <div class="top">
+      <div>
+        <h2 style="font-size:16px; margin:0; font-weight:650;">Settings Registry</h2>
+        <div style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">Durable settings and weights parsed directly from the system configuration.</div>
+      </div>
+    </div>
+    
+    <div class="settings-box">
+      <h4>Active product coverage floor</h4>
+      <div style="color:var(--text-secondary);">Advance floor: <b>tripgogo</b>, <b>splitgogo</b>, <b>tg4b</b></div>
+    </div>
+    <div class="settings-box">
+      <h4>Active priorities & factors</h4>
+      <ul style="color:var(--text-secondary); margin:0; padding-left:18px;">
+        <li>Hard deadlines</li>
+        <li>Unblocking dependencies</li>
+        <li>Momentum (open threads)</li>
+        <li>Strategic leverage</li>
+        <li>Income runway reality</li>
+      </ul>
+    </div>
+    <div class="settings-box">
+      <h4>Timezone schedule</h4>
+      <div style="color:var(--text-secondary); font-family:monospace; font-size:11.5px;">
+        - Calgary (America/Edmonton): 2026-06-22 to 2026-06-29<br>
+        - Amsterdam Travel: 2026-06-29 to 2026-06-30<br>
+        - Amsterdam Settle: 2026-06-30 to 2026-07-01<br>
+        - Amsterdam Hours Resume: 2026-07-01 (Europe/Amsterdam)
+      </div>
+    </div>
+  </div>
+</div>
+<div class="mask" id="mc-mask"><div class="modal" id="mc-modal"></div></div>
+<div id="toast"></div>
+<script>
+/* =====================================================================
+   ONNIXUS MISSION CONTROL — modular org dashboard (HYBRID LIVE + ACTIONABLE)
+   ---------------------------------------------------------------------
+   ONE node schema renders every level. Layers:
+     1) BAKED REGISTRY — structure + carry-forward KPIs (cockpit-refresh rewrites this only).
+     2) LIVE LAYER — on open: Scheduler -> worker run-state; Brevo -> email list; Calendar -> today.
+     3) ACTION LAYER — runtime controls via window.cowork:
+        • Run now (runScheduledTask) / Pause-Resume (update_scheduled_task)
+        • New agent (create_scheduled_task, approval-gated), prefilled with node context
+        • Upload inputs -> Google Drive inbox (create_file); onnixus-inbox-sync lands them locally
+        • Copy-to-chat prompts for any agent or task
+   Matrix: COMPANY -> DEPARTMENT / BRAND -> CELL (dept×brand) -> WORKER.
+   ===================================================================== */
+const REFRESHED="2026-06-29", METRICS_ASOF="2026-06-27";
+const T={
+  brevo:"mcp__674b53a8-55b5-4e51-8f38-35304f441184__lists_get_lists",
+  cal:"mcp__78869ac5-1554-4b6f-932b-b8cc46eaec7b__list_events",
+  sched:"mcp__scheduled-tasks__list_scheduled_tasks",
+  create:"mcp__scheduled-tasks__create_scheduled_task",
+  update:"mcp__scheduled-tasks__update_scheduled_task",
+  upload:"mcp__0f84cda9-46f1-46da-bf94-ebc7cdee9c0e__create_file"
+};
+const WORK_CAL="[REDACTED_EMAIL]";
+const TZ="America/Edmonton", BREVO_LIST_ID=3;
+const DRIVE={ affiliate:"1fVyVwc5KTfbuYdxeUEdQLZB8hF9L1746", bank:"1Snmew0n3CBIswDs0hh9cgAMAM4kieIrW", assets:"1BqCvDNfZEwHHgWPupYh-BEELDQqnk1Qq" };
+
+const STATUS={
+  active:{c:"#1d9e75",l:"Active"}, ok:{c:"#1d9e75",l:"Active"},
+  in_progress:{c:"#ba7517",l:"In progress"}, building:{c:"#ba7517",l:"Building"},
+  needs_attention:{c:"#ba7517",l:"Needs attention"}, warn:{c:"#ba7517",l:"Needs attention"},
+  hold:{c:"#9097a1",l:"On hold"}, thin:{c:"#9097a1",l:"Thin"},
+  gated:{c:"#1f6feb",l:"Gated"}, awaiting:{c:"#1f6feb",l:"Awaiting"}, info:{c:"#1f6feb",l:"Info"},
+  scheduled:{c:"#1d9e75",l:"Scheduled"}, built:{c:"#888780",l:"Built, not scheduled"},
+  "pre-launch":{c:"#9097a1",l:"Pre-launch"}, legacy:{c:"#c2c2c2",l:"Legacy"}, idle:{c:"#c2c2c2",l:"Idle"},
+  _default:{c:"#c2c2c2",l:"—"}
+};
+function st(s){return STATUS[s]||STATUS._default;}
+
+const COMPANY={ name:"Onnixus Technologies", status:"active",
+  kpis:[["Entities","4"],["Departments","9"],["Agents","12","live"],["TripGoGo MAU","10","asof"],["Hot opps","8"]],
+  tasks:["TripGoGo conversion (top near-term): review + merge the two open PRs (build-your-own-trip CTA + exclude-internal-users)","SplitGoGo embed go-live: PR #330 reviewer-ready in Luis's hands (runthrough, merge, deploy; key already set)","Approve marketing first cycle + send 2 Brevo drafts","Admin-invite first SplitGoGo portal account at /admin/"],
+  wins:["SplitGoGo platform fully live in prod: portal v1, receipts to S3, public + gated docs, docs.splitgogo.com live","TripGoGo funnel instrumented end-to-end (PR #333 live); conversion diagnosed from real data","Finance Stack Phase 1 shipped (standard + 6 master templates + Chart of Accounts); Zach's personal finance system built + automated","Finance agent + growth analyst + Reddit scout built; initiative-executor works the ready frontier daily"],
+  road:["Now: SplitGoGo embed go-live + TripGoGo acquisition/retention experiments","Next: activate bd-agent, lift blended affiliate take via direct APIs","Later: push TG4B, SplitGoGo money movement (PSP)"],
+  upd:["[REDACTED_SENSITIVE_DETAIL] (10 [REDACTED_SENSITIVE_DETAIL]), not the booking step ([REDACTED_PERCENT] trip to click is healthy)","Direct-supply margin model + legal risk-map done: [REDACTED_SENSITIVE_DETAIL] not justified at current traction","Governance layer live: initiatives + autonomous executor work the ready frontier","Agent pipeline re-timed into a 05:00-07:30 pre-work window (06-28); executor now 3x daily"] };
+
+const BRANDS={
+  tripgogo:{ name:"TripGoGo", status:"active",
+    kpis:[["MAU","10","asof"],["Users","93","asof"],["Trips","315","asof"],["Hot opps","8"],["Stage","Live"]],
+    tasks:["Lift acquisition + retention (the real leak): build-your-own-trip CTA, email recapture nudge","Pursue now-tier supply partners + activate already-connected affiliate categories","Tier-1 enrichment integrations next"],
+    wins:["Stay22 + map search live; booking resolver Phase 0 merged","Funnel instrumented end-to-end (PR #333); analytics live in prod"],
+    road:["Acquisition + retention experiments first (cheap, founder-runnable)","Activate cars/transfers + Trip Essentials supply","Power budgeting via SplitGoGo embed"],
+    upd:["Real data: 10 [REDACTED_SENSITIVE_DETAIL], 3 trips/7d; booking step ([REDACTED_PERCENT]) works, the leak is volume + retention","Premium APIs gate on traffic; supply work is traction-gated, not the near-term lever","Instagram = TripGoGo only"] },
+  splitgogo:{ name:"SplitGoGo", status:"in_progress",
+    kpis:[["Stage","Go-live"],["Tenants","1","asof"],["SDK","v0.2.0"],["Design partners","0 / 3"]],
+    tasks:["Embed go-live: PR #330 reviewer-ready, in Luis's hands (runthrough, merge, deploy; key already set)","Admin-invite first portal account at /admin/"],
+    wins:["Platform fully live in prod: portal v1, receipts to private S3, webhooks","Public + gated docs complete; docs.splitgogo.com live","Dynamic budget build complete; SDK pinned to v0.2.0"],
+    road:["Embed live on TripGoGo (the proof point)","Recruit 3-5 design partners","Shift to paid pilots"],
+    upd:["B2B platform first; TripGoGo is one embed customer","Platform side live; the TripGoGo-repo embed (PR #330) still waits for Luis","DPA + Privacy need counsel before first partner onboards"] },
+  tg4b:{ name:"TripGoGo for Business", status:"pre-launch",
+    kpis:[["Stage","Pre-launch"],["Open decisions","2"],["Model","Integration-first"],["Depts active","3"]],
+    tasks:["Resolve tenant bookable-control + affiliate ToS","Write ICP + use-case map"],
+    wins:["Integration-first motion defined"],
+    road:["Resolve open decisions","Land a lighthouse integration","Push hard at launch"],
+    upd:["The integration is the partnership"] },
+  "zach-scott":{ name:"Zach Scott", status:"active",
+    kpis:[["Type","Personal"],["Departments","2"],["Agents","5"],["Apps in flight","~12"]],
+    tasks:["Land a mid-level PM or AI Solutions Engineer role in Amsterdam","Finish the n8n AI PM workflow exercise (resume + cover + answers ready)"],
+    wins:["Applied to Workwize AI Product Manager, Amsterdam (strongest fit, 06-26)","Job Applications department live with 4 agents + cover-letter playbook","Personal Finance department live: automated budget + 3-jurisdiction taxes"],
+    road:["Apply to fit roles weekly","Stand up interview prep when interviews land"],
+    upd:["Personal entity (non-business)","~12 tailored apps in flight; Databricks SA not selected","Files live in the Job Applications project, private"] }
+};
+
+const DEPTS={
+  executive:{ name:"Executive office", scope:"company", status:"active",
+    kpis:[["Plan","Daily"],["Today","—","live"],["Next","—","live"],["Capture","On"]],
+    tasks:["Run today's plan, launch + conversion weighted"],
+    wins:["Governance layer + initiative-executor live (works the ready frontier daily)","Daily floor + opportunity mandate in place","Agent pipeline re-timed into a 05:00-07:30 pre-work window (06-28)"],
+    road:["Keep initiatives + ready frontier current","Keep this dashboard fresh"],
+    upd:["Chief of staff: planning, context, reviews, this cockpit","Initiative-executor auto-advances agent-doable tasks, escalates human gates"] },
+  strategy:{ name:"Strategy & research", scope:"company", status:"active",
+    kpis:[["Cadence","Weekly"],["Hot opps","8"],["Areas","4"],["Owner","Register"]],
+    tasks:["Re-rank the opportunity register (Thu)"],
+    wins:["Owns OPPORTUNITIES.md","Seeded TripGoGo supply opps"],
+    road:["Weekly scan to ranked ideas to approve"],
+    upd:["Covers travel-tech, fintech, frontier AI, internal ops"] },
+  bizdev:{ name:"Biz dev & sales", scope:"matrixed", status:"building",
+    brands:{tripgogo:"active", splitgogo:"gated", tg4b:"pre-launch"},
+    kpis:[["Pipeline","0"],["Targets","0"],["Drafts","0"],["Playbook","v1"]],
+    tasks:["Activate bd-agent weekly (post-launch)","Build first SplitGoGo target list"],
+    wins:["Operating playbook + knowledge base shipped","3 product motions + investor track defined"],
+    road:["Phase 1 assisted outreach","Phase 2 semi-autonomous cadences","Phase 3 autonomous module"],
+    upd:["Built 2026-06-25","Email BD lane auto-drafts replies"] },
+  marketing:{ name:"Marketing", scope:"matrixed", status:"needs_attention",
+    brands:{tripgogo:"active", splitgogo:"hold", tg4b:"active"},
+    kpis:[["List","119","live"],["Drafts","2"],["Channels","3"],["Workers","4"]],
+    needs:[{label:"Raw media assets (reels, photos)",path:"_ops/marketing/studio/inputs/",drive:DRIVE.assets,accept:"image/*,video/*"}],
+    tasks:["Approve content calendar first cycle","Review + send 2 Brevo drafts","Host Chicago reel v4 via studio/upload-assets.sh, then convert the Buffer Idea to IG Reel + TikTok drafts","Spec a repeatable founder-runnable acquisition channel (growth analyst)"],
+    wins:["Email activated, domain auth green; 119-contact list imported","Growth analyst + Reddit scout agents built","New TripGoGo logo filed; Chicago reel v4 re-rendered + staged as a Buffer Idea"],
+    road:["Activate email broadcasts + acquisition/retention experiments","SplitGoGo launch assets on embed live"],
+    upd:["Now the OS conversion lever: distribution + retention are the binding constraint","Short-form video standard locked (06-29): notification publishing so a rising in-app sound is added natively at post time; REEL_PUBLISHING_PLAYBOOK.md is canonical","Growth analyst owns funnel diagnosis; Reddit scout drafts value-first replies (never auto-posts)","Instagram = TripGoGo only"] },
+  engineering:{ name:"Engineering", scope:"matrixed", status:"active",
+    brands:{tripgogo:"active", splitgogo:"in_progress", tg4b:"pre-launch"},
+    kpis:[["Live brands","1"],["In flight","1"],["Repos","3"],["Today","Embed + funnel"]],
+    tasks:["SplitGoGo embed PR #330 (Luis-gated): merge, deploy, key already set","TripGoGo conversion: 2 PRs open awaiting Zach merge (build-your-own-trip CTA + exclude-internal-users)"],
+    wins:["Stay22 + map search live; booking resolver Phase 0 merged","TripGoGo funnel instrumented end-to-end (PR #333 live in prod)"],
+    road:["Ship SplitGoGo embed","Conversion experiments + GA4 funnel events","Tier-1 enrichment integrations"],
+    upd:["Auto-handoff daemon live: new tripgogo handoffs auto-open PRs (never merge/deploy)","Executes via Zach + Claude Code handoffs, no standing worker"] },
+  finance:{ name:"Finance", scope:"matrixed", status:"building",
+    brands:{tripgogo:"idle", splitgogo:"active", tg4b:"idle"},
+    kpis:[["Model","3-scenario"],["AI COGS","$0.43","asof"],["Agent","1 on-demand"],["Books","Current"]],
+    needs:[
+      {label:"Affiliate revenue CSV",path:"onnixus-metrics/affiliate_csv_inbox/",drive:DRIVE.affiliate,accept:".csv"},
+      {label:"Bank statement CSV (expenses)",path:"onnixus-metrics/bank_csv_inbox/",drive:DRIVE.bank,accept:".csv"}
+    ],
+    tasks:["Run the finance agent for monthly close + live-data model calibration","Finance Stack Phase 2: apply the 6-file stack to SplitGoGo + TG4B, align TripGoGo (executor frontier)","Keep model + books current"],
+    wins:["Finance Stack Phase 1 shipped: standard + 6 master templates + Chart of Accounts (Ventures/_Shared/Finance-Templates/)","Finance agent built (on-demand + monthly close; Mac-side, prod-DB + iCloud docs)","Email finance routing wired, propose-only, by jurisdiction"],
+    road:["Finance Stack Phase 2 (per-product books) + Phase 3 (holdco consolidation, group roll-up)","Raise-ready model + use-of-funds","Calibrate direct-supply AOVs with live data"],
+    upd:["Naming rule: Onnixus name never external","Finance Stack initiative live (_ops/initiatives/finance-stack.md); group roll-up wiring is zach-gated","Staffed: onnixus-finance-agent (fills the long-standing gap)"] },
+  legal:{ name:"Legal & corporate", scope:"matrixed", status:"awaiting",
+    brands:{splitgogo:"needs_attention"},
+    kpis:[["BV","In review"],["DPA","Pending"],["Counsel","[REDACTED_SENSITIVE_DETAIL]"],["Posture","Risk-map"]],
+    tasks:["Corporate (BV): await Luis review of the [REDACTED_SENSITIVE_DETAIL], then Dutch notaris","SplitGoGo: DPA + Privacy before onboarding (counsel-gated)"],
+    wins:["BV [REDACTED_SENSITIVE_DETAIL] (FDEA, SHA, Option Grant) [REDACTED_SENSITIVE_DETAIL] 2026-06-23; [REDACTED_SENSITIVE_DETAIL]","Direct-supply legal risk-map done: disclosed-agent posture keeps high-severity risks dormant"],
+    road:["Luis review, then Dutch notaris; eenmanszaak to BV conversion","Counsel-reviewed DPA/Privacy when funded"],
+    upd:["Counsel [REDACTED_SENSITIVE_DETAIL]: legal items become informational risk-maps Zach accepts","Only money-movement + user-PII cross a real line; lean on a licensed PSP later","Corp/BV (the active corporate entity) is tracked here, deliberately outside the 3-brand matrix"] },
+  "job-applications":{ name:"Job Applications", scope:"matrixed", status:"active",
+    brands:{ "zach-scott":"active" },
+    kpis:[["Entity","Zach Scott"],["Agents","4"],["Active","3"],["Stage","Applying"]],
+    tasks:["Tailor + ship applications to fit roles","Finish n8n AI PM workflow exercise","Optionally wire a weekly job-search digest"],
+    wins:["Workwize AI PM (Amsterdam) applied 06-26","4 agents live (search, resume, cover letter, interview prep); cover-letter playbook applied"],
+    road:["Weekly sourcing + tailored pairs","Interview prep when interviews land"],
+    upd:["Personal department under the Zach Scott entity","~12 tailored apps in flight","Files in the Job Applications project, private (never sync)"] },
+  "personal-finance":{ name:"Personal Finance", scope:"matrixed", status:"active",
+    brands:{ "zach-scott":"active" },
+    kpis:[["Entity","Zach Scott"],["Workbook","14 tabs"],["Banks","5 ingest"],["Tax","3 juris"]],
+    tasks:["Keep the Household Budget current via household-budget-ingest (monthly day-3 + on-demand)","Reconcile Trips + Abby contribution balance (with Abby, ~next week)"],
+    wins:["Automated personal budget + 3-jurisdiction taxes built (Household Budget Master, 14 tabs)","5-bank ingestion engine + live eenmanszaak P&L + Tax Summary + personal-business Total Picture"],
+    road:["Keep books + live taxes current each month","Fold in new accounts as they appear"],
+    upd:["Personal department under the Zach Scott entity; PRIVATE (never sync, never expose)","Self-updates via household-budget-ingest; pulls Bunq from email"] }
+};
+
+const CELLS={
+  "bizdev|tripgogo":{ status:"active",
+    kpis:[["Partners","6 queued"],["Live","0"],["Stage","Outreach prep"],["Goal","Booking data"]],
+    tasks:["Pursue now-tier: Booking.com, Viator, Tiqets, Travelpayouts, Duffel","Inventory affiliates, open API/booking-data ask"],
+    wins:["Supply target list + sequencing written"],
+    road:["Now-tier integrations","Phase 2 Expedia EPS + Hotelbeds","Phase 3 Skyscanner/Google"],
+    upd:["API over postback unlocks order data for SplitGoGo"] },
+  "bizdev|splitgogo":{ status:"gated",
+    kpis:[["Design partners","0 / 3"],["Targets","0"],["Stage","Pre-outreach"],["Gate","Embed live"]],
+    tasks:["Draft first 10-20 pilot targets (warm path each)","Define paid-pilot offer ladder"],
+    wins:["ICP + disqualifiers written","Offer ladder set: free co-design then paid pilot"],
+    road:["Embed live, recruit 3-5 design partners","Working reference, shift to paid pilots","Convert on success criteria"],
+    upd:["Gated on embed go-live","TripGoGo embed is the proof point"] },
+  "bizdev|tg4b":{ status:"pre-launch",
+    kpis:[["Targets","0"],["Stage","Pre-launch"],["Model","Integration-first"],["Blockers","2"]],
+    tasks:["Resolve tenant bookable-control + affiliate ToS","Write ICP + use-case map"],
+    wins:["Integration-first motion defined"], road:["Resolve open decisions","Land a lighthouse integration","Push hard at launch"],
+    upd:["The integration is the partnership"] },
+  "engineering|tripgogo":{ status:"active",
+    kpis:[["Stage","Live"],["Next","Conversion"],["Repo","tripgogo"],["Funnel","Instrumented"]],
+    tasks:["Build-your-own-trip CTA on trip-detail pages: PR open (auto/HANDOFF_trippage_build_cta), awaiting Zach merge","Exclude internal/test users: PR open (auto/HANDOFF_exclude_internal_users), awaiting merge; GA4 events next"],
+    wins:["Stay22 + map search live; booking resolver Phase 0 merged","Funnel instrumented end-to-end (PR #333 live); analytics-instrumentation deployed"],
+    road:["Conversion experiments (activation, retention)","GA4 dataLayer + server-side funnel events","Enrichment APIs"], upd:["Real leak = volume + retention; booking step works, don't over-build supply","Main HEAD = Stay22"] },
+  "engineering|splitgogo":{ status:"in_progress",
+    kpis:[["Build","Complete"],["SDK","v0.2.0"],["PR #330","Reviewer-ready"],["Gate","Luis review"]],
+    tasks:["PR #330 (splitgogo-integration-merge): Luis runthrough, merge, deploy","Embed activates live on first deploy after merge (key already set)"],
+    wins:["Platform + receipts/webhooks/docs merged + deployed to prod (splitgogo.com healthy)","PR #330 CI green + mergeable=clean, assigned to Luis","Receipts persist to private S3; TripGoGo live tenant provisioned (dark)"],
+    road:["Merge + deploy embed","Verify live on TripGoGo after deploy","Unpark SplitGoGo marketing"],
+    upd:["Platform side live in prod; the TripGoGo-repo embed (PR #330) still waits for Luis","Runbook: docs/SPLITGOGO_GOLIVE_RUNBOOK_2026-06-22.md"] },
+  "engineering|tg4b":{ status:"pre-launch",
+    kpis:[["Stage","Widget build"],["Owner","with Luis"],["Repo","tg4b"],["Blockers","2"]],
+    tasks:["Spec the TG4B widget with Luis"], wins:[], road:["Widget build","Tenant controls","Launch"], upd:["Gated on open product decisions"] },
+  "marketing|tripgogo":{ status:"needs_attention",
+    kpis:[["Channels","3"],["Contacts","119","live"],["Focus","Acquisition"],["Workers","4"]],
+    tasks:["Spec + test a repeatable founder-runnable acquisition channel","Retention nudge: email recapture + come-back","Send the 2 staged Brevo drafts","Host Chicago reel v4 + convert the Buffer Idea to IG Reel + TikTok drafts"],
+    wins:["Content engine live; growth analyst diagnosed the funnel from real data","Reddit scout built (value-first listen + draft, never auto-posts)","New logo filed; Chicago reel v4 re-rendered + staged on Buffer"],
+    road:["Acquisition + retention experiments (the binding constraint)","Sustain weekly content","Tie campaigns to supply launches"], upd:["Leak = top-of-funnel volume + retention, not conversion","Short-form video defaults to notification publishing (native rising-sound add at post time)","Instagram is TripGoGo only"] },
+  "marketing|splitgogo":{ status:"hold",
+    kpis:[["Stage","On hold"],["Gate","Embed live"],["Assets","Queued"],["Channels","0"]],
+    tasks:["Hold launch assets until embed is live"], wins:[],
+    road:["On go-live: launch page + B2B assets","Pilot-recruitment content"], upd:["Parked until SplitGoGo embed ships"] },
+  "marketing|tg4b":{ status:"needs_attention",
+    kpis:[["Surface","TripGoGo page"],["Owner","unset"],["Assets","0"],["Stage","Pre-launch"]],
+    tasks:["Decide TG4B marketing surface + owner"], wins:[],
+    road:["Define positioning","Launch assets at TG4B launch"], upd:["Currently routed via the TripGoGo page"] },
+  "finance|tripgogo":{ status:"idle",
+    kpis:[["Books","Group"],["Model","3-scenario"],["Stage","Idle"],["Owner","Zach"]],
+    tasks:[], wins:["Folded into group model"], road:["Stand up per-brand books"], upd:["No dedicated motion yet"] },
+  "finance|splitgogo":{ status:"active",
+    kpis:[["Pricing","MAG license"],["Y5 rev","€1.74M"],["Peak funding","~€288k"],["Model","Built"]],
+    tasks:["Keep SplitGoGo model current with GTM"], wins:["MAG-license pricing set","Base case modeled (€516k Y5 EBITDA)"],
+    road:["Raise-ready model + use-of-funds"], upd:["Pre-launch package: model + GTM + deck"] },
+  "finance|tg4b":{ status:"idle",
+    kpis:[["Pricing","Tiers TBD"],["Stage","Idle"],["Model","Pending"],["Owner","Zach"]],
+    tasks:[], wins:[], road:["Define pricing tiers at launch"], upd:["Awaiting product shape"] },
+  "legal|splitgogo":{ status:"needs_attention",
+    kpis:[["DPA","Pending"],["Privacy","Pending"],["Gate","Onboarding"],["Counsel","[REDACTED_SENSITIVE_DETAIL]"]],
+    tasks:["DPA + Privacy before SplitGoGo onboarding (counsel-gated)"], wins:["Terms/Privacy/DPA drafted at /legal/, unlinked pending counsel"],
+    road:["Counsel-reviewed DPA/Privacy when funded","Standard data-processing terms"], upd:["Blocks first design-partner onboarding","EU financial + personal data, so counsel review is the real gate"] },
+  "job-applications|zach-scott":{ status:"active",
+    kpis:[["Agents","4"],["Active","3"],["Apps in flight","~12"],["Stage","Applying"]],
+    tasks:["Source + tailor applications to fit roles","Finish n8n AI PM workflow exercise","Wire the weekly job-search digest when ready"],
+    wins:["Workwize AI PM (Amsterdam) applied 06-26","job-search, resume, cover-letter agents active; cover-letter playbook"],
+    road:["Weekly sourcing + tailored resume/cover pairs","Interview prep when interviews land"],
+    upd:["Brain + proof bank + playbook live in the Job Applications project","~12 tailored apps in flight; Databricks SA not selected","Draft-to-approve; never auto-applies"] },
+  "personal-finance|zach-scott":{ status:"active",
+    kpis:[["Workbook","14 tabs"],["Banks","5 ingest"],["Modes","Savings/Normal/Fun"],["Agent","1"]],
+    tasks:["Run household-budget-ingest for the monthly import + digest","Reconcile Trips + Abby contribution balance"],
+    wins:["14-tab Household Budget + 5-bank engine + live eenmanszaak P&L + 3-jurisdiction Tax Summary"],
+    road:["Monthly import + budget/tax refresh","Add accounts as needed"],
+    upd:["PRIVATE; imports Zach's own data only","Workbook: Life/Finance/Household Budget (Master).xlsx"] }
+};
+
+const WORKERS={
+  "onnixus-daily-planner":{ name:"Daily planner", dept:"executive", status:"scheduled",
+    kpis:[["Cadence","Daily"],["Last run","—","live"],["Next","—","live"],["Scheduled","—","live"]],
+    tasks:["Draft today's plan; on 'go', write calendar + tick backlog"], wins:["Runs daily"], road:["Tighter launch-weighting"], upd:["Chief-of-staff worker"] },
+  "onnixus-weekly-planner":{ name:"Weekly planner", dept:"executive", status:"scheduled",
+    kpis:[["Cadence","Mon"],["Last run","—","live"],["Next","—","live"],["Scheduled","—","live"]],
+    tasks:["Rebalance the week across active streams"], wins:["Runs weekly"], road:[], upd:["Honors weekly floors"] },
+  "onnixus-weekly-review":{ name:"Weekly review", dept:"executive", status:"scheduled",
+    kpis:[["Cadence","Fri"],["Last run","—","live"],["Next","—","live"],["Scheduled","—","live"]],
+    tasks:["What moved/slipped; roll forward; update CONTEXT"], wins:["Runs weekly"], road:[], upd:[] },
+  "onnixus-priority-review":{ name:"Priority review", dept:"executive", status:"scheduled",
+    kpis:[["Cadence","Monthly"],["Last run","—","live"],["Next","—","live"],["Scheduled","—","live"]],
+    tasks:["Add / retire / reweight streams"], wins:["Runs 1st of month"], road:[], upd:[] },
+  "onnixus-context-digest":{ name:"Context digest", dept:"executive", status:"scheduled",
+    kpis:[["Cadence","Daily"],["Last run","—","live"],["Next","—","live"],["Scheduled","—","live"]],
+    tasks:["Refresh CONTEXT.md from recent sessions"], wins:["Runs daily"], road:[], upd:[] },
+  "onnixus-cockpit-refresh":{ name:"Cockpit refresh", dept:"executive", status:"scheduled",
+    kpis:[["Cadence","Daily 05:40"],["Last run","—","live"],["Next","—","live"],["Scheduled","—","live"]],
+    tasks:["Rewrite the baked registry slice of this dashboard"], wins:["Built 2026-06-25"], road:["Bake real metrics-snapshot numbers"], upd:["Touches the registry, not the renderer"] },
+  "onnixus-inbox-sync":{ name:"Inbox sync", dept:"executive", status:"scheduled",
+    kpis:[["Cadence","Daily 05:00"],["Last run","—","live"],["Next","—","live"],["Scheduled","—","live"]],
+    tasks:["Pull dashboard uploads from Drive inbox into local agent folders"], wins:["Built 2026-06-25; powers dashboard uploads"], road:[], upd:["Affiliate/bank CSVs + marketing assets"] },
+  "onnixus-tz-flip-amsterdam":{ name:"TZ flip (Amsterdam)", dept:"executive", status:"scheduled",
+    kpis:[["Cadence","One-time"],["Last run","—","live"],["Next","—","live"],["Scheduled","—","live"]],
+    tasks:["Flip anchors + job block back to Amsterdam tz"], wins:[], road:[], upd:["One-time travel helper (Jul 1)"] },
+  "onnixus-initiative-executor":{ name:"Initiative executor", dept:"executive", status:"scheduled",
+    kpis:[["Cadence","3x daily"],["Last run","—","live"],["Next","—","live"],["Scheduled","—","live"]],
+    tasks:["Work the ready frontier of active initiatives; do agent-doable tasks now","Auto-update statuses + gate logs; escalate human gates"], wins:["Live; F1 margin model + L1 risk-map + E2 audit handoff worked autonomously","Made conversion Exp-2 (SEO/share) + Exp-3 (retention email) build-ready"], road:["Widen to more initiatives as they're committed"], upd:["Stops at human gates, money, sends, publishing, or Mac-side code (writes a handoff)","Active initiatives: direct-supply, tripgogo-conversion, finance-stack","Runs 07:00 / 13:00 / 21:00 (21:00 only if the desktop app is open)"] },
+  "onnixus-strategy-research":{ name:"Strategy research", dept:"strategy", status:"scheduled",
+    kpis:[["Cadence","Thu 08:00"],["Last run","—","live"],["Next","—","live"],["Scheduled","—","live"]],
+    tasks:["Scan industries + frontier AI; draft ranked ideas to approve"], wins:["Built 2026-06-25"], road:[], upd:["Feeds OPPORTUNITIES.md"] },
+  "onnixus-content-engine":{ name:"Content engine", dept:"marketing", brands:"*", status:"scheduled",
+    kpis:[["Cadence","Mon"],["Last run","—","live"],["Next","—","live"],["Scheduled","—","live"]],
+    tasks:["Draft next week's full-funnel content to approve"], wins:["Runs weekly"], road:[], upd:["Draft-to-approve, never auto-publishes"] },
+  "onnixus-growth-analyst":{ name:"Growth analyst", dept:"marketing", brands:"tripgogo", status:"built",
+    kpis:[["Status","Built"],["Scheduled","On-demand"],["Last run","None"],["Focus","Funnel"]],
+    tasks:["Diagnose the funnel leak from data; spec cheap experiments"], wins:["Named the leak: volume + retention, not conversion ([REDACTED_PERCENT] trip to click is healthy)"],
+    road:["Spec a founder-runnable acquisition channel","Read out conversion experiments"], upd:["Full-funnel conversion/analytics expert; product-funnel pull is Mac-side","Built 2026-06-26"] },
+  "onnixus-reddit-scout":{ name:"Reddit scout", dept:"marketing", brands:"tripgogo", status:"built",
+    kpis:[["Status","Built"],["Scheduled","On-demand"],["Last run","None"],["Mode","Listen + draft"]],
+    tasks:["Monitor travel subreddits for trip-planning Qs; draft value-first replies"], wins:["Built 2026-06-27"],
+    road:["Generalize toward a social-engagement scout (Reddit + LinkedIn)"], upd:["NEVER auto-posts; Zach posts from his own account","Runs via Claude Code on the Mac or Chrome (WebSearch blocks reddit.com)"] },
+  "email-triage-digest":{ name:"Email triage", dept:"bizdev", brands:"*", status:"scheduled",
+    kpis:[["Cadence","Daily ~05:55"],["Last run","—","live"],["Next","—","live"],["Scheduled","—","live"]],
+    tasks:["Triage inbox + draft replies (finance = propose only)"], wins:["Live"], road:["Step toward agentified BD/sales"], upd:["Shared by BD and Marketing"] },
+  "onnixus-bd-agent":{ name:"BD agent", dept:"bizdev", brands:"*", status:"built",
+    kpis:[["Status","Built"],["Scheduled","No"],["Last run","None"],["Next","On activate"]],
+    tasks:["Awaiting activation (weekly, post-launch)"], wins:["Harness: research, draft, pipeline, self-update"],
+    road:["Activate, build target list","Draft outreach for review","Maintain pipeline + learnings"],
+    upd:["On-demand (no scheduled folder yet)","Draft-to-approve, never sends"] },
+  "onnixus-finance-agent":{ name:"Finance agent", dept:"finance", brands:"*", status:"built",
+    kpis:[["Status","Built"],["Scheduled","On-demand"],["Cadence","Monthly close"],["Run","Mac-side"]],
+    tasks:["Run monthly close; keep the 3-scenario model current","Calibrate direct-supply AOVs with live data"], wins:["Built 2026-06-26 (fills the long-standing finance gap)"],
+    road:["Per-brand books","Raise-ready model + use-of-funds"], upd:["Harness: _ops/departments/finance/FINANCE_AGENT.md (Automation Playbook B5)","Needs prod-DB SSH + iCloud docs root; propose-only, Onnixus name never external"] },
+  "household-budget-ingest":{ name:"Household budget ingest", dept:"personal-finance", brands:"zach-scott", status:"scheduled",
+    kpis:[["Cadence","Monthly day 3"],["Last run","—","live"],["Next","—","live"],["Scheduled","—","live"]],
+    tasks:["Import new bank statements, refresh budget + live taxes, post a digest"], wins:["Built 2026-06-28; powers Zach's automated personal finance"], road:["Add accounts as they appear"], upd:["On-demand + monthly (day 3); pulls Bunq from email","Draft-safe: imports Zach's own data only","PRIVATE"] },
+  "job-search-agent":{ name:"Job search agent", dept:"job-applications", brands:"zach-scott", status:"active",
+    kpis:[["Cadence","On-demand"],["Output","Ranked roles"],["Links","Exact reqs"],["Digest","Optional weekly"]],
+    tasks:["Source + filter + rank Amsterdam roles; return exact apply links"], wins:["Targeting + exclusions encoded"], road:["Optional weekly digest of new roles"], upd:["Draft-to-review; never applies","File: ../Job Applications/_ops/agents/job-search-agent.md"] },
+  "resume-writer":{ name:"Resume writer", dept:"job-applications", brands:"zach-scott", status:"active",
+    kpis:[["Cadence","On-demand"],["Output",".docx"],["ATS","Single-column"],["Flavors","PM / SE"]],
+    tasks:["Tailor a one/two-page resume from the proof bank to a posting"], wins:["Proof-led, no invented metrics"], road:[], upd:["Draft-to-approve","File: ../Job Applications/_ops/agents/resume-writer.md"] },
+  "cover-letter-writer":{ name:"Cover letter writer", dept:"job-applications", brands:"zach-scott", status:"active",
+    kpis:[["Cadence","On-demand"],["Output",".docx"],["Voice","Personal + motivated"],["Overlap","None vs resume"]],
+    tasks:["Write a personal, motivated cover letter that sells Zach for the specific role","Complement the resume with no overlap; frame TripGoGo for this job; lead with the real why"], wins:["PM-specific playbook + a positioning and motivation layer","Reads the paired resume to avoid repeating it; about [REDACTED_PERCENT] Zach's voice"], road:["Runs as a team with resume-writer on each application"], upd:["Draft-to-approve; never sends","Reads POSITIONING_AND_MOTIVATION + the resume built for the job","File: ../Job Applications/_ops/agents/cover-letter-writer.md"] },
+  "interview-prep-agent":{ name:"Interview prep agent", dept:"job-applications", brands:"zach-scott", status:"pre-launch",
+    kpis:[["Status","Planned"],["Scope","Screens/panels/cases"],["Activate","On 1st interview"],["Output","Prep brief"]],
+    tasks:["Prep screens, panels, product/case exercises, take-homes per role"], wins:[], road:["Activate when interviews start landing"], upd:["Planned (4th employee)","File: ../Job Applications/_ops/agents/interview-prep-agent.md"] }
+};
+
+/* ── RENDERER ─────────────────────────────────────────────────────── */
+function esc(s){return (""+(s==null?"":s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
+function seg(parts,t){for(var i=0;i<parts.length;i++){if(parts[i].indexOf(t+":")===0)return parts[i].slice(t.length+1);}return null;}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+var CUR="c";
+
+/* ── AGENT CONSOLE (talk to / launch an agent) ────────────────────── */
+var CHAT={};
+function loadAllChat(){ try{ var s=localStorage.getItem("mc-chat"); if(s)CHAT=JSON.parse(s)||{}; }catch(e){ CHAT={}; } }
+function saveChat(){ try{ localStorage.setItem("mc-chat",JSON.stringify(CHAT)); }catch(e){} }
+loadAllChat();
+function projectOf(w){ return (w&&w.dept==="job-applications")?"Job Applications":"Onnixus Technologies"; }
+function fileOf(w){ var f=""; (w&&w.upd||[]).forEach(function(x){ if((""+x).indexOf("File:")===0) f=(""+x).slice(5).trim(); }); return f; }
+function agentPrime(id,w){
+  var resp=(w.tasks||[]).join("; ")||"support Zach in your area";
+  var notes=(w.upd||[]).filter(function(x){return (""+x).indexOf("File:")!==0;}).join("; ");
+  return "You are "+w.name+", an AI agent (treated like an employee) in Zach's Onnixus OS, in the "+(w.dept||"core")
+    +" function. Your responsibilities: "+resp+". "+(notes?("Context: "+notes+". "):"")
+    +"Speak to Zach as this agent: concise, practical, specific, no em dashes, never invent facts or metrics. "
+    +"This side panel is lightweight reasoning only (no file, web, or tool access). If a request needs real tools or file output, say so in one line and tell Zach to click Launch in "+projectOf(w)+" to hand off to your full working session.";
+}
+function chatThreadHTML(id){ var a=CHAT[id]||[],h=""; for(var i=0;i<a.length;i++){ h+='<div class="cb '+(a[i].role==="you"?"cb-you":"cb-ag")+'">'+esc(a[i].text)+'</div>'; } return h; }
+function agentConsole(id){
+  var w=WORKERS[id]; if(!w) return "";
+  var proj=projectOf(w);
+  var chips=(w.tasks||[]).slice(0,3).map(function(t){
+    var lbl=t.length>48?t.slice(0,46)+"…":t;
+    return '<button class="chip2" data-act="chat-chip" data-id="'+esc(id)+'" data-q="'+esc(encodeURIComponent(t))+'">'+esc(lbl)+'</button>';
+  }).join("");
+  var thread=chatThreadHTML(id);
+  var h='<div class="lbl">Talk to '+esc(w.name)+'</div>';
+  h+='<div class="console">';
+  h+='<div class="cnote">Quick chat with this agent (lightweight: planning, drafting, triage). For real work with files and tools, use <b>Launch in '+esc(proj)+'</b> above.</div>';
+  h+='<div class="thread" id="thread-'+esc(id)+'">'+(thread||'<div class="cb-empty">Ask '+esc(w.name)+' something, or tap a responsibility below.</div>')+'</div>';
+  if(chips) h+='<div class="chips2">'+chips+'</div>';
+  h+='<div class="cinput"><input id="chat-in-'+esc(id)+'" data-id="'+esc(id)+'" placeholder="Message '+esc(w.name)+'…"/><button class="btn p" data-act="chat-send" data-id="'+esc(id)+'">Send</button></div>';
+  return h+'</div>';
+}
+function addBubble(id,role,text){
+  var t=document.getElementById("thread-"+id); if(!t) return null;
+  var em=t.querySelector(".cb-empty"); if(em) em.remove();
+  var d=document.createElement("div"); d.className="cb "+(role==="you"?"cb-you":"cb-ag"); d.textContent=text;
+  t.appendChild(d); t.scrollTop=t.scrollHeight; return d;
+}
+async function sendChat(id){
+  var inp=document.getElementById("chat-in-"+id); if(!inp) return;
+  var msg=(inp.value||"").trim(); if(!msg) return; inp.value="";
+  var w=WORKERS[id]; CHAT[id]=CHAT[id]||[]; CHAT[id].push({role:"you",text:msg}); saveChat(); addBubble(id,"you",msg);
+  var ph=addBubble(id,"ag","…");
+  try{
+    if(!(window.cowork&&window.cowork.askClaude)) throw new Error("no-runtime");
+    var hist=CHAT[id].slice(-8).map(function(m){return (m.role==="you"?"Zach":w.name)+": "+m.text;}).join("\n");
+    var prompt=agentPrime(id,w)+"\n\nConversation so far:\n"+hist+"\n\n"+w.name+":";
+    var r=await window.cowork.askClaude(prompt,[]);
+    var text=typeof r==="string"?r:(r&&(r.text||r.content||r.reply||r.message))||"";
+    if(!text) text="(no response)";
+    if(ph) ph.textContent=text; CHAT[id].push({role:"ag",text:text}); saveChat();
+    var t=document.getElementById("thread-"+id); if(t) t.scrollTop=t.scrollHeight;
+  }catch(e){
+    var fb='I can\'t reach my reasoning in this panel right now. Click "Launch in '+projectOf(w)+'" above to start a full working session with me.';
+    if(ph) ph.textContent=fb; CHAT[id].push({role:"ag",text:fb}); saveChat();
+  }
+}
+function launchAgent(id){
+  var w=WORKERS[id]; if(!w) return; var proj=projectOf(w), file=fileOf(w);
+  var p="Act as the "+w.name+" agent in the Onnixus OS. "
+    +(w.tasks&&w.tasks[0]?("First task: "+w.tasks[0]+". "):"")
+    +(file?("Read your instructions first ("+file+") plus the department brain. "):"Read your department head + brain first. ")
+    +"Draft-to-approve, no em dashes, never invent. Then do the work and show me the result.";
+  copyText(p);
+  toast("Copied. Open your "+proj+" project chat and paste to start "+w.name+".");
+}
+document.addEventListener("keydown",function(e){ if(e.key==="Enter"){ var inp=e.target.closest&&e.target.closest('input[id^="chat-in-"]'); if(inp){ e.preventDefault(); sendChat(inp.getAttribute("data-id")); } } });
+
+function buildNode(route){
+  if(route==="c"||route===""){
+    return { title:COMPANY.name, kind:"Parent company", status:COMPANY.status, data:COMPANY, newCtx:{},
+      groups:[
+        {label:"Departments", tiles:Object.keys(DEPTS).map(function(k){return tile(DEPTS[k].name, deptSub(k), DEPTS[k].status, "d:"+k);})},
+        {label:"Brands & entities", tiles:Object.keys(BRANDS).map(function(k){return tile(BRANDS[k].name, brandSub(k), BRANDS[k].status, "b:"+k);})}
+      ]};
+  }
+  var parts=route.split("/"), dKey=seg(parts,"d"), bKey=seg(parts,"b"), wKey=seg(parts,"w");
+  if(wKey){ var w=WORKERS[wKey]||{name:wKey,status:"idle",kpis:[],tasks:[],wins:[],road:[],upd:[]};
+    return { title:w.name, kind:"Worker · task agent", status:w.status, data:w, worker:wKey, groups:[] }; }
+  if(dKey&&bKey){ var cell=getCell(dKey,bKey);
+    var wl=cellWorkers(dKey,bKey).map(function(id){var w=WORKERS[id];return tile(w.name, workerSub(w), w.status, route+"/w:"+id);});
+    return { title:DEPTS[dKey].name+" · "+BRANDS[bKey].name, kind:"Brand manager · dept×brand cell", status:cell.status, data:cell, newCtx:{dept:dKey,brand:bKey},
+      groups:[{label:"Worker agents", tiles:wl, empty:"No agents staffed on this cell yet."}] }; }
+  if(dKey){ var d=DEPTS[dKey];
+    if(d.scope==="company"){
+      var dw=Object.keys(WORKERS).filter(function(id){return WORKERS[id].dept===dKey;})
+        .map(function(id){var w=WORKERS[id];return tile(w.name,workerSub(w),w.status,"d:"+dKey+"/w:"+id);});
+      return { title:d.name, kind:"Company-level department", status:d.status, data:d, newCtx:{dept:dKey},
+        groups:[{label:"Agents", tiles:dw, empty:"No agents yet."}] };
+    }
+    var cells=Object.keys(d.brands||{}).map(function(b){var c=getCell(dKey,b);
+      return tile(BRANDS[b]?BRANDS[b].name:cap(b), cellSub(c), c.status, "d:"+dKey+"/b:"+b);});
+    return { title:d.name, kind:"Department · global rules", status:d.status, data:d, newCtx:{dept:dKey},
+      groups:[{label:"Brand managers", tiles:cells, empty:"No brands assigned."}] };
+  }
+  if(bKey){ var br=BRANDS[bKey];
+    var depts=Object.keys(DEPTS).filter(function(k){return DEPTS[k].scope==="matrixed" && DEPTS[k].brands && (bKey in DEPTS[k].brands);})
+      .map(function(k){var c=getCell(k,bKey);return tile(DEPTS[k].name, cellSub(c), c.status, "b:"+bKey+"/d:"+k);});
+    return { title:br.name, kind:"Brand", status:br.status, data:br, newCtx:{brand:bKey},
+      groups:[{label:"Department managers", tiles:depts, empty:"No departments active on this brand yet."}] };
+  }
+  return buildNode("c");
+}
+function getCell(d,b){ var c=CELLS[d+"|"+b]; if(c)return c;
+  var s=(DEPTS[d].brands&&DEPTS[d].brands[b])||"idle";
+  return { status:s, scaffold:true, kpis:[["Status",st(s).l],["Agents",""+cellWorkers(d,b).length],["Tasks","—"],["Updated",REFRESHED]], tasks:[], wins:[], road:[], upd:[] }; }
+function cellWorkers(d,b){ return Object.keys(WORKERS).filter(function(id){var w=WORKERS[id];
+  if(w.dept!==d)return false; if(!w.brands)return false; return w.brands==="*"||(w.brands.indexOf&&w.brands.indexOf(b)>=0); }); }
+function tile(name,sub,status,go){return {name:name,sub:sub,status:status,go:go};}
+function deptSub(k){var d=DEPTS[k];return d.scope==="company"?"Company-wide":Object.keys(d.brands||{}).length+" brands";}
+function brandSub(k){var n=Object.keys(DEPTS).filter(function(dk){return DEPTS[dk].brands&&(k in DEPTS[dk].brands);}).length;return n+" departments";}
+function cellSub(c){return (c.tasks&&c.tasks.length)?c.tasks[0]:(c.scaffold?"No cell detail yet":"");}
+function workerSub(w){return (w.kpis&&w.kpis[0])?w.kpis[0][0]+": "+w.kpis[0][1]:"";}
+
+function kpiBlock(kpis){
+  if(!kpis||!kpis.length)return "";
+  var h='<div class="lbl">KPIs</div><div class="kpis">';
+  for(var i=0;i<kpis.length;i++){var label=kpis[i][0],val=kpis[i][1],src=kpis[i][2];
+    var dot=src==='live'?' <span class="lvdot" title="live"></span>':'';
+    var asof=src==='asof'?'<div class="asof">as of '+METRICS_ASOF+'</div>':'';
+    h+='<div class="kpi"><div class="k">'+esc(label)+dot+'</div><div class="n">'+esc(val||"—")+'</div>'+asof+'</div>';}
+  return h+'</div>';
+}
+function tilesBlock(g){
+  var h='<div class="lbl">'+esc(g.label)+'</div>';
+  if(!g.tiles||!g.tiles.length)return h+'<div class="rows"><div class="row"><span class="rtx empty">'+esc(g.empty||"Nothing here yet.")+'</span></div></div>';
+  h+='<div class="kids">';
+  for(var i=0;i<g.tiles.length;i++){var t=g.tiles[i],s=st(t.status);
+    h+='<div class="tile" data-go="'+esc(t.go)+'"><div class="th"><span class="tn">'+esc(t.name)+'</span><span class="dot" style="background:'+s.c+'"></span></div>'
+     +'<div class="ts">'+esc(t.sub||"")+'</div><div class="tmeta"><span class="pill">'+esc(s.l)+'</span><span>&rsaquo;</span></div></div>';}
+  return h+'</div>';
+}
+function listBlock(title,items,copyCtx){
+  var h='<div class="lbl">'+esc(title)+'</div><div class="rows">';
+  if(!items||!items.length)return h+'<div class="row"><span class="rtx empty">None yet.</span></div></div>';
+  for(var i=0;i<items.length;i++){var tx=items[i];
+    var cp = copyCtx ? '<button class="btn ghost sm" data-act="copy" data-copy="'+esc(encodeURIComponent(tx+" — drive this for "+copyCtx+". Pull the relevant _ops context first."))+'" title="Copy to paste in chat">Copy</button>' : '';
+    h+='<div class="row"><span class="rtx">'+esc(tx)+'</span>'+cp+'</div>';}
+  return h+'</div>';
+}
+function inputsBlock(needs){
+  if(!needs||!needs.length)return "";
+  var h='<div class="lbl">Inputs the agents need</div>';
+  for(var i=0;i<needs.length;i++){var n=needs[i];
+    h+='<div class="need"><div class="nl">'+esc(n.label)+'</div><div class="np">'+esc(n.path)
+     +' <button class="btn ghost sm" data-act="copy" data-copy="'+esc(encodeURIComponent(n.path))+'">copy path</button></div>'
+     +'<div class="dz" data-act="pick" data-drive="'+esc(n.drive)+'"><b>Drop a file</b> or click to upload &mdash; lands in Drive, synced to the local folder daily'
+     +'<input type="file" class="up" data-drive="'+esc(n.drive)+'" accept="'+esc(n.accept||"")+'"/></div></div>';}
+  return h;
+}
+function actionBar(node){
+  var h='<div class="btns">';
+  if(node.worker){ var id=node.worker, w=node.data, exists=w._taskExists;
+    h+='<button class="btn p" data-act="launch" data-id="'+esc(id)+'">▶ Launch in '+esc(projectOf(w))+'</button>';
+    if(exists){ h+='<button class="btn g" data-act="run" data-task="'+esc(id)+'">▶ Run now</button>';
+      h+='<button class="btn" data-act="toggle" data-task="'+esc(id)+'" data-enabled="'+(w._enabled?'1':'0')+'">'+(w._enabled?'⏸ Pause':'▶ Resume')+'</button>'; }
+    h+='<button class="btn" data-act="copy" data-copy="'+esc(encodeURIComponent("Run the "+w.name+" agent ("+id+") now. It should: "+((w.tasks&&w.tasks[0])||"do its job")+". Read Scheduled/"+id+"/SKILL.md. Draft-to-approve, no em dashes."))+'">⧉ Copy prompt</button>';
+    if(!exists) h+='<span class="pill">on-demand (no scheduled run)</span>';
+  } else {
+    var ctx=node.newCtx||{}; var c=encodeURIComponent(JSON.stringify(ctx));
+    h+='<button class="btn p" data-act="newagent" data-ctx="'+esc(c)+'">+ New agent</button>';
+  }
+  return h+'</div>';
+}
+function crumbs(route){
+  var out=['<a data-go="c">Onnixus</a>'];
+  if(route&&route!=="c"){ var parts=route.split("/"),acc="";
+    for(var i=0;i<parts.length;i++){ acc=(i?acc+"/":"")+parts[i];
+      var p=parts[i],t=p.split(":")[0],k=p.split(":")[1],lbl;
+      if(t==="d")lbl=DEPTS[k]?DEPTS[k].name:cap(k);
+      else if(t==="b")lbl=BRANDS[k]?BRANDS[k].name:cap(k);
+      else if(t==="w")lbl=WORKERS[k]?WORKERS[k].name:k; else lbl=cap(k);
+      out.push('<a data-go="'+esc(acc)+'">'+esc(lbl)+'</a>'); } }
+  return out.join('<span class="sep">/</span>');
+}
+function render(route){
+  route=route||"c"; CUR=route;
+  var n=buildNode(route), d=n.data, s=st(n.status);
+  document.getElementById("mc-crumb").innerHTML=crumbs(route);
+  var h='<div class="nh"><span class="nt">'+esc(n.title)+'</span><span class="nk">'+esc(n.kind)+'</span>'
+       +'<span class="nstatus"><span class="dot" style="background:'+s.c+'"></span>'+esc(s.l)+'</span></div>';
+  h+=actionBar(n);
+  h+=kpiBlock(d.kpis);
+  if(n.worker) h+=agentConsole(n.worker);
+  if(d.needs) h+=inputsBlock(d.needs);
+  for(var i=0;i<n.groups.length;i++){h+=tilesBlock(n.groups[i]);}
+  h+=listBlock(route==="c"?"Needs you / active":"Active tasks", d.tasks, n.title);
+  h+=listBlock("Accomplishments", d.wins);
+  h+=listBlock("Roadmap", d.road);
+  h+=listBlock("Updates", d.upd);
+  document.getElementById("mc-root").innerHTML=h;
+  window.scrollTo(0,0);
+}
+
+/* ── ACTIONS ──────────────────────────────────────────────────────── */
+function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove("show");},2600);}
+function copyText(s){ try{navigator.clipboard.writeText(s);}catch(e){var a=document.createElement("textarea");a.value=s;document.body.appendChild(a);a.select();try{document.execCommand("copy");}catch(_){}document.body.removeChild(a);} toast("Copied to clipboard"); }
+function b64(buf){var u=new Uint8Array(buf),s="",ch=0x8000;for(var i=0;i<u.length;i+=ch){s+=String.fromCharCode.apply(null,u.subarray(i,i+ch));}return btoa(s);}
+async function doUpload(file,drive){ if(!file)return;
+  if(!(window.cowork&&window.cowork.callMcpTool)){toast("Upload needs the Cowork runtime");return;}
+  toast("Uploading "+file.name+"…");
+  try{ var buf=await file.arrayBuffer();
+    await mcp(T.upload,{title:file.name,parentId:drive,base64Content:b64(buf),contentMimeType:file.type||"application/octet-stream",disableConversionToGoogleType:true});
+    toast("Uploaded "+file.name+" — lands locally on the next inbox sync");
+  }catch(e){ toast("Upload failed: "+(e.message||"error")); } }
+function openNewAgent(ctx){
+  var deptName=ctx.dept?(DEPTS[ctx.dept]?DEPTS[ctx.dept].name:ctx.dept):"", brandName=ctx.brand?(BRANDS[ctx.brand]?BRANDS[ctx.brand].name:ctx.brand):"";
+  var scopeLine=[deptName&&("department = "+deptName),brandName&&("brand = "+brandName)].filter(Boolean).join(", ")||"company-wide";
+  var headLine=ctx.dept?("\n- Read first: _ops/CONTEXT.md, _ops/config.yaml, _ops/departments/"+ctx.dept+"/HEAD.md"):"\n- Read first: _ops/CONTEXT.md, _ops/config.yaml";
+  var pre="You are an Onnixus OS agent. Context: "+scopeLine+"."
+    +"\n- Purpose: <one line>."+headLine
+    +"\n- Tools/connectors: <list>."
+    +"\n- Steps: <what it does each run>."
+    +"\n- Output: <files it writes / what it posts>."
+    +"\n- Escalation: draft-to-approve; never auto-send, auto-publish, or move money."
+    +"\n- No em dashes. Keep SplitGoGo framed B2B-first (no trip vocabulary).";
+  var html='<h3>Spin up a new agent</h3><div class="mh">Creates a scheduled task (you approve before it is created). '+esc(scopeLine)+'.</div>'
+   +'<div class="fld"><label>Name</label><input id="na-name" placeholder="e.g. Finance close watcher"/></div>'
+   +'<div class="fld"><label>One-line description</label><input id="na-desc" placeholder="What this agent does"/></div>'
+   +'<div class="fld"><label>Schedule</label><select id="na-sched">'
+     +'<option value="">Ad-hoc (manual / Run now only)</option>'
+     +'<option value="30 7 * * *">Daily 07:30</option>'
+     +'<option value="0 9 * * 1-5">Weekdays 09:00</option>'
+     +'<option value="0 9 * * 1">Weekly — Monday 09:00</option>'
+     +'<option value="0 9 1 * *">Monthly — 1st 09:00</option></select></div>'
+   +'<div class="fld"><label>Prompt (the agent\'s instructions)</label><textarea id="na-prompt">'+esc(pre)+'</textarea></div>'
+   +'<div class="mfoot"><button class="btn" data-act="closemodal">Cancel</button><button class="btn p" data-act="createagent">Create agent</button></div>';
+  document.getElementById("mc-modal").innerHTML=html;
+  document.getElementById("mc-mask").classList.add("show");
+}
+function closeModal(){document.getElementById("mc-mask").classList.remove("show");}
+async function createAgent(){
+  var name=(document.getElementById("na-name").value||"").trim();
+  var desc=(document.getElementById("na-desc").value||"").trim();
+  var sched=document.getElementById("na-sched").value;
+  var prompt=(document.getElementById("na-prompt").value||"").trim();
+  if(!name||!prompt){toast("Name and prompt are required");return;}
+  var id=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48);
+  if(!/^onnixus-/.test(id)) id="onnixus-"+id;
+  if(!(window.cowork&&window.cowork.callMcpTool)){toast("Creating needs the Cowork runtime");return;}
+  var args={taskId:id,description:desc||name,prompt:prompt}; if(sched)args.cronExpression=sched;
+  toast("Requesting agent creation…");
+  try{ await mcp(T.create,args); closeModal(); toast("Agent '"+id+"' requested — approve the prompt to create it");
+  }catch(e){ toast("Create failed: "+(e.message||"error")); }
+}
+async function runTask(id){ if(window.cowork&&window.cowork.runScheduledTask){ try{await window.cowork.runScheduledTask(id);toast("Triggered "+id);}catch(e){toast("Run failed: "+(e.message||"error"));} } else toast("Run not available here; use Copy prompt"); }
+async function toggleTask(id,enabled){ if(!(window.cowork&&window.cowork.callMcpTool)){toast("Needs the Cowork runtime");return;}
+  toast((enabled?"Pausing ":"Resuming ")+id+"…");
+  try{ await mcp(T.update,{taskId:id,enabled:!enabled}); if(WORKERS[id])WORKERS[id]._enabled=!enabled; render(CUR); toast((enabled?"Paused ":"Resumed ")+id);
+  }catch(e){ toast("Update failed: "+(e.message||"error")); } }
+
+document.addEventListener("click",function(e){
+  var el=e.target.closest("[data-act],[data-go]"); if(!el)return;
+  var act=el.getAttribute("data-act");
+  if(!act){ e.preventDefault(); render(el.getAttribute("data-go")); return; }
+  e.preventDefault();
+  if(act==="copy") copyText(decodeURIComponent(el.getAttribute("data-copy")));
+  else if(act==="run") runTask(el.getAttribute("data-task"));
+  else if(act==="toggle") toggleTask(el.getAttribute("data-task"), el.getAttribute("data-enabled")==="1");
+  else if(act==="newagent") openNewAgent(JSON.parse(decodeURIComponent(el.getAttribute("data-ctx"))));
+  else if(act==="createagent") createAgent();
+  else if(act==="closemodal") closeModal();
+  else if(act==="launch") launchAgent(el.getAttribute("data-id"));
+  else if(act==="chat-send") sendChat(el.getAttribute("data-id"));
+  else if(act==="chat-chip"){ var cid=el.getAttribute("data-id"); var ci=document.getElementById("chat-in-"+cid); if(ci){ ci.value=decodeURIComponent(el.getAttribute("data-q")); } sendChat(cid); }
+  else if(act==="pick"){ var inp=el.querySelector("input.up"); if(inp)inp.click(); }
+});
+document.addEventListener("change",function(e){ var inp=e.target.closest("input.up"); if(inp&&inp.files&&inp.files[0]) doUpload(inp.files[0], inp.getAttribute("data-drive")); });
+document.addEventListener("dragover",function(e){ var dz=e.target.closest(".dz"); if(dz){e.preventDefault();dz.classList.add("over");} });
+document.addEventListener("dragleave",function(e){ var dz=e.target.closest(".dz"); if(dz)dz.classList.remove("over"); });
+document.addEventListener("drop",function(e){ var dz=e.target.closest(".dz"); if(dz){e.preventDefault();dz.classList.remove("over"); if(e.dataTransfer.files&&e.dataTransfer.files[0]) doUpload(e.dataTransfer.files[0], dz.getAttribute("data-drive")); } });
+document.getElementById("mc-mask").addEventListener("click",function(e){ if(e.target.id==="mc-mask")closeModal(); });
+
+/* ── LIVE LAYER ───────────────────────────────────────────────────── */
+var LIVE={brevo:"wait",cal:"wait",sched:"wait"}, LAST_SYNC=null;
+function setKpi(o,label,val,src){ if(!o)return; o.kpis=o.kpis||[];
+  for(var i=0;i<o.kpis.length;i++){ if(o.kpis[i][0]===label){o.kpis[i][1]=val; if(src)o.kpis[i][2]=src; return;} } o.kpis.push([label,val,src]); }
+function rel(iso){ if(!iso)return "—"; var t=new Date(iso),now=new Date(),ms=t-now,past=ms<0,a=Math.abs(ms);
+  var m=Math.round(a/6e4),h=Math.round(a/36e5),dd=Math.round(a/864e5);
+  var s=m<1?"now":m<60?m+"m":h<24?h+"h":dd+"d"; return past?(s==="now"?"just now":s+" ago"):("in "+s); }
+async function mcp(name,args){
+  if(!(window.cowork&&window.cowork.callMcpTool)) throw new Error("no-cowork");
+  var r=await window.cowork.callMcpTool(name,args||{});
+  if(!r||r.isError) throw new Error((r&&r.error)||"tool-error");
+  var d=r.structuredContent;
+  if(d==null && r.content && r.content[0] && r.content[0].text){ try{d=JSON.parse(r.content[0].text);}catch(e){d=null;} }
+  return d;
+}
+async function liveBrevo(){ try{
+  var d=await mcp(T.brevo,{limit:10}); var lists=(d&&d.lists)||[];
+  var l=lists.filter(function(x){return x.id===BREVO_LIST_ID;})[0]||lists[0];
+  var n=l&&(l.uniqueSubscribers!=null?l.uniqueSubscribers:l.totalSubscribers);
+  if(n!=null){ setKpi(DEPTS.marketing,"List",""+n,"live"); setKpi(CELLS["marketing|tripgogo"],"Contacts",""+n,"live"); LIVE.brevo="on"; } else LIVE.brevo="err";
+}catch(e){ LIVE.brevo="err"; } }
+async function liveCalendar(){ try{
+  var now=new Date(), s=new Date(now.getFullYear(),now.getMonth(),now.getDate()), e=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  var d=await mcp(T.cal,{startTime:s.toISOString(),endTime:e.toISOString(),calendarId:WORK_CAL,timeZone:TZ,pageSize:30});
+  var evs=(d&&d.events)||[];
+  setKpi(DEPTS.executive,"Today",evs.length+(evs.length===1?" block":" blocks"),"live");
+  var nextSum="none left"; for(var i=0;i<evs.length;i++){var stt=evs[i].start&&(evs[i].start.dateTime||evs[i].start.date); if(stt&&new Date(stt)>now){nextSum=evs[i].summary||"untitled";break;}}
+  setKpi(DEPTS.executive,"Next",nextSum,"live"); LIVE.cal="on";
+}catch(e){ LIVE.cal="err"; } }
+async function liveScheduler(){ try{
+  var d=await mcp(T.sched,{}); var arr=Array.isArray(d)?d:((d&&(d.tasks||d.value))||[]);
+  var byId={}; arr.forEach(function(t){byId[t.taskId]=t;}); var enabled=0;
+  Object.keys(WORKERS).forEach(function(id){ var t=byId[id], w=WORKERS[id];
+    if(!t){ w._taskExists=false; return; } w._taskExists=true; w._enabled=t.enabled;
+    setKpi(w,"Last run",rel(t.lastRunAt),"live"); setKpi(w,"Next",rel(t.nextRunAt),"live"); setKpi(w,"Scheduled",t.enabled?"Yes":"No","live");
+    w.status=t.enabled?"scheduled":"idle"; if(t.enabled)enabled++; });
+  setKpi(COMPANY,"Agents",""+enabled,"live"); LIVE.sched="on";
+}catch(e){ LIVE.sched="err"; } }
+function syncStrip(){
+  function src(key,label){var cls=LIVE[key]==="on"?"on":LIVE[key]==="err"?"err":"wait";return '<span class="src '+cls+'"><span class="d"></span>'+label+'</span>';}
+  var when=LAST_SYNC?("synced "+LAST_SYNC.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})):"syncing…";
+  var anyErr=LIVE.brevo==="err"||LIVE.cal==="err"||LIVE.sched==="err";
+  document.getElementById("mc-sync").innerHTML='<b>Live data</b>'+src("sched","Agents")+src("brevo","Email list")+src("cal","Calendar")
+    +'<span style="margin-left:auto">'+when+(anyErr?' · some sources offline, showing last known':'')+'</span>';
+}
+async function hydrate(){ syncStrip(); await Promise.all([liveBrevo(),liveCalendar(),liveScheduler()]); LAST_SYNC=new Date(); syncStrip(); render(CUR); }
+
+/* boot */
+document.getElementById("mc-meta").textContent="baked "+REFRESHED;
+document.getElementById("mc-foot").innerHTML=
+  '<div class="legend">'
+  +'<span><span class="dot" style="background:#1d9e75"></span>Active / scheduled</span>'
+  +'<span><span class="dot" style="background:#ba7517"></span>In progress / needs attention</span>'
+  +'<span><span class="dot" style="background:#1f6feb"></span>Gated / awaiting / info</span>'
+  +'<span><span class="dot" style="background:#9097a1"></span>Thin / on hold / pre-launch</span>'
+  +'<span><span class="dot" style="background:#c2c2c2"></span>Idle</span>'
+  +'<span><span class="lvdot"></span>live KPI (this open)</span>'
+  +'</div><div style="margin-top:8px">Actionable: open a worker to Run now / Pause / Copy prompt; click + New agent on any department, brand, or cell; drop files where an agent lists Inputs (uploads to a Drive inbox, synced into the local folders daily by onnixus-inbox-sync). '
+  +'Live KPIs refresh on open; structure + product KPIs ("as of '+METRICS_ASOF+'") are baked by onnixus-cockpit-refresh until the metrics MCP wrapper ships.</div>';
+render("c");
+if(window.cowork&&window.cowork.callMcpTool){ hydrate(); } else { LIVE={brevo:"err",cal:"err",sched:"err"}; syncStrip(); }
+
+/* ── UNIFIED PORTAL TABS & SVG WEB RENDERER ── */
+function toggleTheme(){
+  document.body.classList.toggle('dark-theme');
+  toast("Theme toggled cleanly");
+}
+
+function switchPortalTab(tabId, btn){
+  document.querySelectorAll('.tab-content').forEach(function(c){ c.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  
+  document.getElementById(tabId).classList.add('active');
+  if(btn) btn.classList.add('active');
+  
+  if(tabId === 'tab-web'){
+    setTimeout(renderAgnosticWeb, 50);
+  }
+}
+
+function renderAgnosticWeb(){
+  var svg = document.getElementById('network-svg');
+  if(!svg) return;
+  svg.innerHTML = '';
+  
+  // Custom nodes representing brand-agnostic architecture and physical codebase layout
+  var nodes = [
+    // Column 1: Agnostic Agents (Purple)
+    { id: "planner", name: "Daily Planner", x: 120, y: 80, size: 18, color: "#7c3aed", label: "Agnostic Agent" },
+    { id: "executor", name: "Initiative Executor", x: 120, y: 160, size: 18, color: "#7c3aed", label: "Agnostic Agent" },
+    { id: "triage", name: "Email Triage", x: 120, y: 240, size: 18, color: "#7c3aed", label: "Agnostic Agent" },
+    { id: "bd", name: "BD Agent", x: 120, y: 320, size: 18, color: "#7c3aed", label: "Agnostic Agent" },
+    { id: "content", name: "Content Engine", x: 120, y: 400, size: 18, color: "#7c3aed", label: "Agnostic Agent" },
+    
+    // Column 2: Reusable Skills (Indigo)
+    { id: "skill_model", name: "financial-modeling", x: 280, y: 110, size: 16, color: "#3b3fcc", label: "Agnostic Skill" },
+    { id: "skill_research", name: "account-research", x: 280, y: 190, size: 16, color: "#3b3fcc", label: "Agnostic Skill" },
+    { id: "skill_outreach", name: "draft-outreach", x: 280, y: 270, size: 16, color: "#3b3fcc", label: "Agnostic Skill" },
+    { id: "skill_calendar", name: "content-calendar", x: 280, y: 350, size: 16, color: "#3b3fcc", label: "Agnostic Skill" },
+    
+    // Column 3: Center Routing Layer
+    { id: "router", name: "onnixus-router", x: 450, y: 180, size: 28, color: "#1f6feb", label: "Hub / Router" },
+    { id: "queue", name: "_ops/QUEUE.md", x: 450, y: 320, size: 22, color: "#d97706", label: "Decision Queue" },
+    
+    // Column 4: Brand Context Buckets (Green/Amber)
+    { id: "tripgogo", name: "TripGoGo Bucket", x: 620, y: 80, size: 20, color: "#1f6feb", label: "Brand Context" },
+    { id: "splitgogo", name: "SplitGoGo Bucket", x: 620, y: 160, size: 20, color: "#1d9e75", label: "Brand Context" },
+    { id: "tg4b", name: "TG4B Bucket", x: 620, y: 240, size: 20, color: "#7c3aed", label: "Brand Context" },
+    { id: "jobs", name: "Job Apps Bucket", x: 620, y: 320, size: 20, color: "#8a909a", label: "Personal Context" },
+    { id: "pfin", name: "Personal Fin Bucket", x: 620, y: 400, size: 20, color: "#ba7517", label: "Personal Context" },
+    
+    // Column 5: Physical Storage Roots (Gold/Teal)
+    { id: "claude_dir", name: "~/Claude (Code)", x: 800, y: 120, size: 24, color: "#ba7517", label: "Physical Root" },
+    { id: "docs_dir", name: "~/Documents/Onnixus", x: 800, y: 340, size: 24, color: "#1d9e75", label: "Physical Root" },
+    
+    // Column 6: Actual Codebases & Document Folders
+    { id: "repo_tripgogo", name: "tripgogo-django", x: 960, y: 70, size: 16, color: "#1f6feb", label: "Codebase" },
+    { id: "repo_splitgogo", name: "splitgogo-portal", x: 960, y: 140, size: 16, color: "#1d9e75", label: "Codebase" },
+    { id: "repo_tg4b", name: "wt-splitgogo-integration", x: 960, y: 210, size: 16, color: "#7c3aed", label: "Codebase" },
+    { id: "doc_brand_tgg", name: "Products/TripGoGo", x: 960, y: 300, size: 16, color: "#1f6feb", label: "Business Docs" },
+    { id: "doc_brand_sgg", name: "Products/SplitGoGo", x: 960, y: 370, size: 16, color: "#1d9e75", label: "Business Docs" },
+    { id: "doc_brand_tg4b", name: "Products/TripGoGo for Business", x: 960, y: 440, size: 16, color: "#7c3aed", label: "Business Docs" }
+  ];
+  
+  // Link definitions connecting capabilities, router, buckets, and physical directories
+  var links = [
+    { s: "planner", t: "skill_model" },
+    { s: "executor", t: "skill_model" },
+    { s: "triage", t: "skill_outreach" },
+    { s: "bd", t: "skill_research" },
+    { s: "bd", t: "skill_outreach" },
+    { s: "content", t: "skill_calendar" },
+    
+    { s: "skill_model", t: "router" },
+    { s: "skill_research", t: "router" },
+    { s: "skill_outreach", t: "router" },
+    { s: "skill_calendar", t: "router" },
+    
+    { s: "router", t: "queue" },
+    { s: "router", t: "tripgogo" },
+    { s: "router", t: "splitgogo" },
+    { s: "router", t: "tg4b" },
+    { s: "router", t: "jobs" },
+    { s: "router", t: "pfin" },
+    
+    { s: "tripgogo", t: "claude_dir" },
+    { s: "splitgogo", t: "claude_dir" },
+    { s: "tg4b", t: "claude_dir" },
+    { s: "jobs", t: "claude_dir" },
+    { s: "pfin", t: "claude_dir" },
+    
+    { s: "claude_dir", t: "repo_tripgogo" },
+    { s: "claude_dir", t: "repo_splitgogo" },
+    { s: "claude_dir", t: "repo_tg4b" },
+    
+    { s: "docs_dir", t: "doc_brand_tgg" },
+    { s: "docs_dir", t: "doc_brand_sgg" },
+    { s: "docs_dir", t: "doc_brand_tg4b" },
+    
+    { s: "tripgogo", t: "docs_dir" },
+    { s: "splitgogo", t: "docs_dir" },
+    { s: "tg4b", t: "docs_dir" }
+  ];
+  
+  // Draw Link paths
+  links.forEach(function(l){
+    var sNode = nodes.find(function(n){ return n.id === l.s; });
+    var tNode = nodes.find(function(n){ return n.id === l.t; });
+    if(sNode && tNode){
+      var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', sNode.x);
+      line.setAttribute('y1', sNode.y);
+      line.setAttribute('x2', tNode.x);
+      line.setAttribute('y2', tNode.y);
+      line.setAttribute('stroke', 'rgba(255, 255, 255, 0.08)');
+      line.setAttribute('stroke-width', '2');
+      svg.appendChild(line);
+    }
+  });
+  
+  // Draw Nodes
+  nodes.forEach(function(n){
+    var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.style.cursor = 'pointer';
+    g.onclick = function(){ inspectAgnosticNode(n); };
+    
+    var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', n.x);
+    circle.setAttribute('cy', n.y);
+    circle.setAttribute('r', n.size);
+    circle.setAttribute('fill', n.color);
+    circle.setAttribute('stroke', '#0c0d10');
+    circle.setAttribute('stroke-width', '3');
+    circle.setAttribute('filter', 'drop-shadow(0px 0px 8px ' + n.color + '40)');
+    
+    var text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', n.x);
+    text.setAttribute('y', n.y + n.size + 14);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('fill', '#a0a5ad');
+    text.setAttribute('font-size', '10.5px');
+    text.textContent = n.name;
+    
+    g.appendChild(circle);
+    g.appendChild(text);
+    svg.appendChild(g);
+  });
+}
+
+function inspectAgnosticNode(node){
+  var title = document.getElementById('ins-title');
+  var content = document.getElementById('ins-content');
+  if(!title || !content) return;
+  
+  title.textContent = node.name;
+  
+  var info = '';
+  if(node.id === 'router'){
+    info = '<h4>Core Routing Hub</h4>'
+      + '<p>The orchestrator that receives requests and dynamically deploys agents with the right context.</p>'
+      + '<p><strong>Harness file:</strong> `_ops/agents/on-demand/onnixus-router.md`</p>'
+      + '<p><strong>Trigger:</strong> on-demand</p>'
+      + '<p><strong>Autonomy:</strong> `draft-to-approve`</p>';
+  } else if(node.id === 'queue'){
+    info = '<h4>Unified Decisions Queue</h4>'
+      + '<p>One single, consolidated attention surface where all background actions require human approvals before acting.</p>'
+      + '<p><strong>Physical file:</strong> `_ops/QUEUE.md`</p>'
+      + '<p><strong>State sidecar:</strong> `_ops/queue-state.yaml` (preserves snooze/approve states)</p>';
+  } else if(node.color === '#7c3aed'){ // Agnostic Agent
+    info = '<h4>Brand-Agnostic Agent</h4>'
+      + '<p>An employee agent that decides which brand to work on dynamically based on the route or state.</p>'
+      + '<p><strong>Loads:</strong> `_ops/STANDARD_AGENT_PREAMBLE.md` for behavior</p>'
+      + '<p><strong>Loads:</strong> Department head expertise from `_ops/departments/`</p>';
+  } else if(node.color === '#3b3fcc'){ // Reusable Skills
+    info = '<h4>Agnostic Reusable Skill</h4>'
+      + '<p>A reusable procedure or capability compiled as a standalone markdown format. It does not carry individual brand logic.</p>'
+      + '<p><strong>Location:</strong> `_ops/skills/` or `~/.hermes/skills/`</p>';
+  } else if(node.id === 'claude_dir'){
+    info = '<h4>Claude Root Storage (Physical)</h4>'
+      + '<p><strong>Path:</strong> `/Users/[REDACTED]/Claude`</p>'
+      + '<p>Contains active codebases, the running OS schedules, and active state directories.</p>'
+      + '<p><strong>Key Folders:</strong></p>'
+      + '<ul>'
+      + '  <li>`Scheduled/`: Running cron agent folders</li>'
+      + '  <li>`Projects/`: Local code repositories</li>'
+      + '  <li>`Artifacts/`: Built HTML dashboards</li>'
+      + '</ul>';
+  } else if(node.id === 'docs_dir'){
+    info = '<h4>Documents Root Storage (Physical)</h4>'
+      + '<p><strong>Path:</strong> `/Users/[REDACTED]/Documents/Onnixus`</p>'
+      + '<p>Holds iCloud-synced, phone-accessible durable business strategies, templates, and spreadsheets.</p>'
+      + '<p><strong>Key Folders:</strong></p>'
+      + '<ul>'
+      + '  <li>`_Company/`: Legal agreements & bookkeeping</li>'
+      + '  <li>`_Shared/`: Master templates and assets</li>'
+      + '  <li>`Products/`: Scaffolds per brand</li>'
+      + '</ul>';
+  } else if(node.id.indexOf('repo_') === 0){
+    info = '<h4>Core Repository (Codebase)</h4>'
+      + '<p>The physical code and engineering layout running on the Mac. Connected to GitHub.</p>'
+      + '<p><strong>tripgogo-django:</strong> Consumer itinerary planning engine.</p>'
+      + '<p><strong>splitgogo-portal:</strong> Multi-tenant B2B portal ledger.</p>'
+      + '<p><strong>wt-splitgogo-integration:</strong> SplitGoGo widget embed.</p>';
+  } else if(node.id.indexOf('doc_brand_') === 0){
+    info = '<h4>Product Strategy Folder</h4>'
+      + '<p>Durable physical document folders organized by product line on iCloud.</p>'
+      + '<p><strong>Taxonomy:</strong></p>'
+      + '<ul>'
+      + '  <li>`00_Overview`: PRODUCT.md</li>'
+      + '  <li>`01_Strategy`: Core models</li>'
+      + '  <li>`02_Finance`: Sheets</li>'
+      + '  <li>`04_Marketing`: Brand brief</li>'
+      + '</ul>';
+  } else { // Brand Context Buckets
+    info = '<h4>Brand Context Bucket (Logical)</h4>'
+      + '<p>Brand assets, target lists, goals, and metrics utilized on-demand by agnostic worker agents.</p>'
+      + '<p><strong>Relationship:</strong> Loaded dynamically based on the route; prevents duplication of rules across different brand combinations.</p>';
+  }
+  
+  content.innerHTML = info;
+}
+
+</script>
+</body></html>

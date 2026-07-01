@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Onnixus Roadmap",
+  "schemaVersion": 1,
+  "description": "Onnixus OS live roadmap. Dependency-map (swimlane DAG) default with a frontier-board toggle and a brand<->department lane switch. Baked from _ops/initiatives/*.md (task-DAG, gates, OKRs) + config.yaml; readiness computed from the graph (green = agent can act, amber = unblocked but needs Zach). Refresh via the onnixus-roadmap-refresh procedure."
+}
+</script>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Onnixus OS — Live Roadmap</title>
+<style>
+  :root{
+    --bg:#ffffff; --bg2:#f6f7f9; --bg3:#eef0f3; --text:#14171a; --muted:#5b6470; --hint:#8a929c;
+    --border:rgba(20,23,26,.12); --border2:rgba(20,23,26,.22); --card:#ffffff;
+    --green:#16a34a; --greenbg:#e7f6ec; --blue:#2563eb; --bluebg:#e6effe;
+    --red:#dc2626; --redbg:#fdeaea; --amber:#d97706; --amberbg:#fbf0dc; --gray:#6b7280; --graybg:#eceef1;
+    --edge:#9aa3ad; --edgeRed:#dc2626;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#15171a; --bg2:#1c1f23; --bg3:#23272c; --text:#e8eaed; --muted:#a3acb6; --hint:#79828d;
+      --border:rgba(232,234,237,.14); --border2:rgba(232,234,237,.26); --card:#1c1f23;
+      --green:#4ade80; --greenbg:#16361f; --blue:#60a5fa; --bluebg:#16263f;
+      --red:#f87171; --redbg:#3a1c1c; --amber:#fbbf24; --amberbg:#3a2c12; --gray:#9aa3ad; --graybg:#262a2f;
+      --edge:#5b646e; --edgeRed:#f87171;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  h1{font-size:20px;font-weight:600;margin:0}
+  .wrap{padding:18px 22px 60px}
+  .topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .counts{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;
+    border:1px solid var(--border);background:var(--bg2);cursor:default;white-space:nowrap}
+  .dot{width:9px;height:9px;border-radius:[REDACTED_PERCENT];display:inline-block;flex:none}
+  .controls{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:6px 0 14px;
+    padding:10px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:12px}
+  .group{display:flex;gap:6px;align-items:center}
+  .group .lbl{font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
+  .seg{display:inline-flex;border:1px solid var(--border2);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:6px 12px;font-size:12.5px;cursor:pointer}
+  .seg button.on{background:var(--blue);color:#fff}
+  .fchip{padding:5px 11px;border-radius:999px;font-size:12px;border:1px solid var(--border2);background:transparent;
+    color:var(--muted);cursor:pointer;user-select:none}
+  .fchip.on{color:#fff;border-color:transparent}
+  /* canvas */
+  #stage{position:relative;border:1px solid var(--border);border-radius:14px;background:var(--bg);overflow:auto;max-height:74vh}
+  #inner{position:relative}
+  .laneband{position:absolute;left:0;right:0;border-top:1px dashed var(--border)}
+  .lanelabel{position:sticky;left:0;z-index:5;display:inline-flex;align-items:center;gap:8px;
+    padding:6px 12px;margin:8px;border-radius:8px;background:var(--bg2);border:1px solid var(--border);
+    font-size:12.5px;font-weight:600;width:max-content}
+  svg.edges{position:absolute;top:0;left:0;z-index:1;pointer-events:none}
+  .node{position:absolute;z-index:2;width:190px;min-height:74px;background:var(--card);border:1px solid var(--border2);
+    border-left-width:4px;border-radius:10px;padding:8px 10px;cursor:pointer;transition:box-shadow .12s,transform .12s}
+  .node:hover{box-shadow:0 4px 16px rgba(0,0,0,.14);transform:translateY(-1px)}
+  .node .ntitle{font-size:12.5px;font-weight:600;line-height:1.25;margin-bottom:3px}
+  .node .nmeta{font-size:10.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .badge{font-size:9.5px;padding:1px 6px;border-radius:999px;font-weight:600;white-space:nowrap}
+  .nready{border-left-color:var(--green)} .nready.glow{box-shadow:0 0 0 2px var(--greenbg)}
+  .ngated{border-left-color:var(--amber)}
+  .nprog{border-left-color:var(--blue)} .nblk{border-left-color:var(--red)} .ndone{border-left-color:var(--gray);opacity:.72}
+  /* board */
+  #board{display:none}
+  .bgrid{display:grid;gap:10px}
+  .bhead{position:sticky;top:0;background:var(--bg);z-index:3;font-size:12px;font-weight:600;color:var(--muted);
+    padding:6px 4px;border-bottom:1px solid var(--border)}
+  .blane{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px;padding:8px 4px;align-self:start}
+  .bcell{display:flex;flex-direction:column;gap:8px;min-height:30px;padding:4px}
+  .bcard{background:var(--card);border:1px solid var(--border2);border-left-width:4px;border-radius:9px;padding:8px 10px;cursor:pointer}
+  .bcard:hover{box-shadow:0 3px 12px rgba(0,0,0,.12)}
+  .bcard .ntitle{font-size:12px;font-weight:600;margin-bottom:3px}
+  /* drawer */
+  #scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:40}
+  #drawer{display:none;position:fixed;top:0;right:0;height:[REDACTED_PERCENT];width:380px;max-width:92vw;background:var(--bg);
+    z-index:41;box-shadow:-8px 0 30px rgba(0,0,0,.25);padding:20px 22px;overflow:auto}
+  #drawer h2{font-size:16px;margin:0 0 2px}
+  #drawer .kv{margin:12px 0;font-size:13px}
+  #drawer .kv .k{color:var(--hint);font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+  #drawer .deplist{display:flex;flex-direction:column;gap:5px}
+  #drawer .deprow{display:flex;gap:8px;align-items:center;font-size:12.5px}
+  .xclose{position:absolute;top:14px;right:16px;cursor:pointer;color:var(--muted);font-size:20px;border:0;background:none}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:10px}
+  .legend .dot{vertical-align:middle}
+  .empty{color:var(--hint);font-size:12px;padding:10px}
+  code{background:var(--bg3);padding:1px 5px;border-radius:4px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1>Onnixus OS — Live Roadmap</h1>
+      <div class="sub" id="sub">Dependency-driven roadmap across all initiatives. Readiness computed from the graph.</div>
+    </div>
+    <div class="counts" id="counts"></div>
+  </div>
+
+  <div class="controls">
+    <div class="group"><span class="lbl">View</span>
+      <span class="seg" id="viewSeg">
+        <button data-v="map" class="on">Dependency map</button>
+        <button data-v="board">Frontier board</button>
+      </span>
+    </div>
+    <div class="group"><span class="lbl">Lanes</span>
+      <span class="seg" id="laneSeg">
+        <button data-l="brand" class="on">By brand</button>
+        <button data-l="dept">By department</button>
+      </span>
+    </div>
+    <div class="group" id="brandFilters"><span class="lbl">Brand</span></div>
+    <div class="group" id="statusFilters"><span class="lbl">Status</span></div>
+  </div>
+
+  <div id="stage"><div id="inner"><svg class="edges" id="edges"></svg></div></div>
+  <div id="board"></div>
+
+  <div class="legend" id="legend"></div>
+</div>
+
+<div id="scrim"></div>
+<div id="drawer"><button class="xclose" onclick="closeDrawer()">×</button><div id="drawerBody"></div></div>
+
+<script>
+/* ===================== BAKED REGISTRY (parsed from _ops/initiatives/*.md + config.yaml) ===================== */
+const REGISTRY = {
+  generated: "2026-06-28",
+  initiatives: [
+    { key:"tripgogo-conversion", name:"TripGoGo Conversion", brand:"tripgogo", status:"active",
+      objective:"Find where TripGoGo's funnel leaks (visit → activated → book-click → return) and fix it with cheap experiments, to drive revenue/funding.",
+      krs:["KR1: Funnel measurable end-to-end incl. anonymous → [REDACTED_PERCENT] instrumented","KR2: The #1 leak stage named + quantified → identified","KR3: Cheap experiments run; stage conversion lifted → 3 run, measurable lift","KR4: A repeatable founder-runnable acquisition channel → 1 tested"],
+      tasks:[
+        {id:"CA1",title:"Analytics instrumentation P0 — honest funnel selector",dept:"engineering",agent:null,priority:"!!",status:"done",gate:"auto",deps:[],exit:"funnel incl. anonymous queryable from DB. DONE — PR #333 deployed to prod 2026-06-26."},
+        {id:"CA2",title:"P1 — GA4 dataLayer events",dept:"engineering",agent:null,priority:"!",status:"blocked",gate:"auto",deps:["CA1"],exit:"GA funnel events fire (generate_trip/view_itinerary/book_click/signup_wall/sign_up)."},
+        {id:"CA3",title:"P2 — server-side FunnelEvent + signup-wall log + returned_at",dept:"engineering",agent:null,priority:"!",status:"blocked",gate:"auto",deps:["CA1"],exit:"signup-wall hits + funnel events + return visits queryable."},
+        {id:"CA4",title:"Exclude internal/test users from the funnel",dept:"engineering",agent:null,priority:null,status:"in_progress",gate:"auto",deps:[],exit:"metrics filter out Zach + friends so the [REDACTED_PERCENT] reflects cold users. Handoff HANDOFF_exclude_internal_users.md."},
+        {id:"CB1",title:"GA acquisition read",dept:"marketing",agent:"growth-analyst",priority:null,status:"done",gate:"zach",deps:[],exit:"DONE 2026-06-26 — GA blind past pageview; real conversion lives in the DB (BookingReferral)."},
+        {id:"CB2",title:"Name the #1 leak",dept:"marketing",agent:"growth-analyst",priority:null,status:"done",gate:"auto",deps:["CA1","CB1"],exit:"DONE 2026-06-27 — leak is VOLUME + RETENTION; trip→book-click = [REDACTED_PERCENT] (healthy). Binding constraint = acquisition + retention."},
+        {id:"CC1",title:"Ranked cheap experiments for the named leak",dept:"marketing",agent:"growth-analyst",priority:null,status:"done",gate:"auto",deps:["CB2"],exit:"DONE 2026-06-27 — top-3 spec at docs/conversion/EXPERIMENT_PLAN_2026-06-27.md (activation CTA / acquisition channel / retention email)."},
+        {id:"CC2",title:"Run the experiments",dept:"marketing",agent:null,priority:null,status:"blocked",gate:"zach",deps:["CC1"],exit:"experiments live + read out."},
+        {id:"CD1",title:"Test a founder-runnable acquisition channel",dept:"marketing",agent:"growth-analyst",priority:null,status:"ready",gate:"zach",deps:[],exit:"1 low/no-cost channel tested + readout (not dependent on one person posting)."}
+      ]},
+    { key:"direct-supply", name:"Direct-Supply & Category Expansion", brand:"tripgogo", status:"active",
+      objective:"Climb from affiliate referral economics toward owned supply and owned transaction margin, using planning-stage demand + the SplitGoGo money rail as the wedge.",
+      krs:["KR1: % of Book buttons landing city-scoped-or-better → ~[REDACTED_PERCENT]","KR2: exact-deep-link match rate on activity items → set after measure","KR3: direct-deal conversations opened → 3 + 1 direct supply integrated","KR4: merchant-readiness analysis (margin + counsel memo) → [REDACTED_PERCENT]","KR5: category coverage per itinerary → 5 cats live"],
+      tasks:[
+        {id:"E1",title:"{city_id}+{city_slug} resolver fix",dept:"engineering",agent:"ClaudeCode",priority:null,status:"done",gate:"auto",deps:[],exit:"DONE 2026-06-26 — merged to main. 79 resolver tests pass; city-scoped seed templates; search_params populated."},
+        {id:"E2",title:"Per-partner city-scoped Tier-2 templates",dept:"engineering",agent:null,priority:null,status:"done",gate:"auto",deps:["E1"],exit:"no Book button renders bare-domain. Pending a live render-audit on a real itinerary."},
+        {id:"E3",title:"Async build-time resolver + SponsoredLink cache + fallback ladder",dept:"engineering",agent:null,priority:null,status:"in_progress",gate:"auto",deps:["E2"],exit:"links resolved+cached pre-click; tier+confidence logged on BookingReferral."},
+        {id:"E4",title:"Activate car rental category",dept:"engineering",agent:null,priority:null,status:"blocked",gate:"auto",deps:["E3"],exit:"cars render with correct landing on a road-trip itinerary."},
+        {id:"E5",title:"Activate airport transfers",dept:"engineering",agent:null,priority:null,status:"blocked",gate:"auto",deps:["E3"],exit:"transfer card on flight-day itineraries, correct landing."},
+        {id:"E6",title:"Direct Tiqets/Viator API (exact deep links)",dept:"engineering",agent:null,priority:null,status:"blocked",gate:"auto",deps:["E3"],exit:"exact-match rate measured in 1 launch city (sets KR2 target)."},
+        {id:"E7",title:"Tiqets webhook freshness",dept:"engineering",agent:null,priority:null,status:"blocked",gate:"auto",deps:["E6"],exit:"a dead product invalidates its SponsoredLink."},
+        {id:"E8",title:"Trip Essentials panel (free pure-info)",dept:"engineering",agent:null,priority:null,status:"blocked",gate:"auto",deps:["E3"],exit:"panel renders advisory/weather/holidays/airport; no commercial motive."},
+        {id:"E9",title:"Trip Essentials converting cards (sherpa/EKTA/Airalo)",dept:"engineering",agent:null,priority:null,status:"blocked",gate:"auto",deps:["E8","B6"],exit:"cards present only when trip-relevant."},
+        {id:"B6",title:"Visa requirements card provider",dept:"bizdev",agent:null,priority:null,status:"blocked",gate:"zach",deps:[],exit:"a visa-requirements source chosen. Re-spec delivered 2026-06-27."},
+        {id:"B2",title:"Demand-leverage pitch + supplier target tiers",dept:"bizdev",agent:"bd-agent",priority:null,status:"done",gate:"auto",deps:[],exit:"DONE 2026-06-26 — pitch + target tiers delivered in _ops/bd/."},
+        {id:"B0",title:"EXTERNAL: SplitGoGo embed live",dept:null,agent:null,priority:null,status:"in_progress",gate:"external",deps:[],exit:"embed live in prod (merge → deploy → flip SPLITGOGO_API_KEY). Unblocks B1 + staged SplitGoGo launch."},
+        {id:"B1",title:"Activate BD TG-supply weekly cycle",dept:"bizdev",agent:"bd-agent",priority:null,status:"blocked",gate:"zach",deps:["B0","OS2"],exit:"scheduled cycle running; pipeline seeded."},
+        {id:"B3",title:"Open 3 direct-deal conversations",dept:"bizdev",agent:null,priority:null,status:"blocked",gate:"zach",deps:["B1","B2"],exit:"3 conversations logged in PIPELINE.md."},
+        {id:"S1",title:"Operator-reservation-system teardown",dept:"strategy",agent:"strategy-research",priority:null,status:"done",gate:"auto",deps:[],exit:"DONE 2026-06-26 — lead FareHarbor FHDN referral + Rezdy Agent API."},
+        {id:"F1",title:"Direct-vs-affiliate margin model + TOMS/VAT",dept:"finance",agent:"finance-agent",priority:null,status:"done",gate:"auto",deps:[],exit:"DONE 2026-06-26 — per-vertical economics + break-even; [REDACTED_SENSITIVE_DETAIL] not justified at current traction."},
+        {id:"L1",title:"Legal risk-map (agent-vs-merchant, PSD2, TOMS, GDPR)",dept:"legal",agent:null,priority:null,status:"done",gate:null,deps:["F1"],exit:"DONE 2026-06-26 — R1-R8 register; recommended posture stay disclosed agent. Counsel review DEFERRED to funding."},
+        {id:"EC",title:"Scope operator-res-system connector",dept:"engineering",agent:null,priority:null,status:"done",gate:"auto",deps:["S1"],exit:"DONE 2026-06-26 — Rezdy Agent API lead + FareHarbor FHDN parallel."},
+        {id:"OS1",title:"Build governance system",dept:"executive",agent:"Cowork",priority:null,status:"done",gate:"auto",deps:[],exit:"_ops/initiatives/ schema + this instance live."},
+        {id:"OS2",title:"config.yaml: stream + mandate + governance + planner wiring",dept:"executive",agent:null,priority:null,status:"done",gate:"zach",deps:["OS1"],exit:"applied; planners read the governance rule."},
+        {id:"OS3",title:"Build Finance agent",dept:"executive",agent:null,priority:null,status:"done",gate:"zach",deps:["OS2"],exit:"DONE 2026-06-26 — FINANCE_AGENT.md + 4 master docs; registered in config."},
+        {id:"OS4",title:"Activate BD supply cycle (== B1)",dept:"executive",agent:null,priority:null,status:"blocked",gate:"zach",deps:["OS2","B0"],exit:"see B1."},
+        {id:"OS5",title:"Per-agent model assignment",dept:"executive",agent:null,priority:null,status:"blocked",gate:"zach",deps:["OS2"],exit:"models set per agent in config."},
+        {id:"OS6",title:"Router / dispatcher agent",dept:"executive",agent:null,priority:null,status:"blocked",gate:"zach",deps:["OS2"],exit:"single-entry router routes a request to the right dept/agent."},
+        {id:"OS7",title:"Agent-discoverability MCP surface (TG4B membrane)",dept:"engineering",agent:null,priority:null,status:"blocked",gate:"zach",deps:[],exit:"SplitGoGo/TripGoGo callable as MCP primitives."},
+        {id:"M1",title:"SplitGoGo money-movement spec (platform-neutral)",dept:"engineering",agent:null,priority:null,status:"ready",gate:"zach",deps:["F1","L1"],exit:"spec approved."},
+        {id:"M2",title:"PSP integration + collect/settle (sandbox)",dept:"engineering",agent:null,priority:null,status:"blocked",gate:"security",deps:["M1","L1","B0"],exit:"agent-mode flow live in sandbox on 1 ancillary."}
+      ]},
+    { key:"finance-stack", name:"Finance Stack — standardized statements & holdco", brand:"holdco", status:"active",
+      objective:"Every GoGo product and the Onnixus holdco have complete, consistent, current financial statements built to ONE standard so they consolidate cleanly; personal finances stay live and connected to runway.",
+      krs:["KR1: products on the standard 6-file stack → 3/3","KR2: holdco stack built → [REDACTED_PERCENT]","KR3: product Roll-up tabs wired → 3/3 active","KR4: personal budget + 3-jurisdiction tax live + auto-updating → automated"],
+      tasks:[
+        {id:"P1",title:"Define the standard + 6 master templates + Chart of Accounts",dept:"finance",agent:null,priority:null,status:"done",gate:"auto",deps:[],exit:"Phase 1 done: 6 master templates + standard spec (_Shared/Finance-Templates/)."},
+        {id:"P2-SGG",title:"SplitGoGo: instantiate files 2–5 + populate",dept:"finance",agent:null,priority:null,status:"ready",gate:"zach",deps:["P1"],exit:"instantiate files 2–5; populate from pricing/margin + scenario models; flag [RESEARCH] gaps."},
+        {id:"P2-TG4B",title:"TG4B: instantiate files 2–5 + populate",dept:"finance",agent:null,priority:null,status:"ready",gate:"zach",deps:["P1"],exit:"instantiate files 2–5; populate from the widget financial model; flag gaps."},
+        {id:"P2-TGG",title:"TripGoGo: align stack to standard + add CoA tab",dept:"finance",agent:null,priority:null,status:"ready",gate:"auto",deps:["P1"],exit:"align existing stack to the standard + add Chart of Accounts tab to bookkeeping."},
+        {id:"P3-ROLLUP",title:"Wire Roll-up tab into TripGoGo + TG4B models",dept:"finance",agent:null,priority:null,status:"blocked",gate:"zach",deps:["P2-TGG","P2-TG4B"],exit:"wire Roll-up tab + set active in products.json (edits live business models)."},
+        {id:"P3-CONSOL",title:"Group consolidation 3-statement",dept:"finance",agent:null,priority:null,status:"blocked",gate:"auto",deps:["P3-ROLLUP"],exit:"real 3-statement = Σ Roll-ups − intercompany + holdco costs."},
+        {id:"P3-MGMT",title:"Group management accounts",dept:"finance",agent:null,priority:null,status:"blocked",gate:"auto",deps:["P3-CONSOL"],exit:"monthly consolidated actuals + group cash."},
+        {id:"P3-EQUITY",title:"Group equity & ownership ledger",dept:"finance",agent:null,priority:null,status:"ready",gate:"auto",deps:[],exit:"group equity & ownership ledger."},
+        {id:"P3-INTERCO",title:"Intercompany register",dept:"finance",agent:null,priority:null,status:"ready",gate:"auto",deps:[],exit:"TripGoGo↔SplitGoGo embed, founder draws, recharges + eliminations."},
+        {id:"P3-COA",title:"Group Chart of Accounts + consolidation policy",dept:"finance",agent:null,priority:null,status:"ready",gate:"auto",deps:[],exit:"group CoA + consolidation policy doc."},
+        {id:"PERSONAL-BUDGET",title:"Personal budget + tax + Total Picture (live)",dept:"finance",agent:"household-budget-ingest",priority:null,status:"done",gate:"auto",deps:[],exit:"DONE — 14-tab Household Budget + ingest agent; live eenmanszaak P&L + Tax Summary; Total Picture built."},
+        {id:"TRIPS-ABBY",title:"Trips registry + Abby contribution balance",dept:"finance",agent:null,priority:null,status:"blocked",gate:"zach",deps:[],exit:"paused — Zach doing with Abby (~next week in Amsterdam)."}
+      ]}
+  ]
+};
+
+/* ===================== meta ===================== */
+const BRANDS = {
+  tripgogo:{label:"TripGoGo",color:"#3b82f6"}, splitgogo:{label:"SplitGoGo",color:"#14b8a6"},
+  tg4b:{label:"TG4B",color:"#8b5cf6"}, holdco:{label:"Holdco / Cross",color:"#f59e0b"}, personal:{label:"Personal",color:"#6b7280"}
+};
+const DEPTS = {
+  executive:{label:"Executive",color:"#64748b"}, strategy:{label:"Strategy",color:"#0ea5a3"},
+  bizdev:{label:"Biz Dev",color:"#f97316"}, marketing:{label:"Marketing",color:"#ec4899"},
+  engineering:{label:"Engineering",color:"#6366f1"}, finance:{label:"Finance",color:"#0ea5e9"},
+  legal:{label:"Legal",color:"#a855f7"}, unassigned:{label:"Unassigned",color:"#94a3b8"}
+};
+const BRAND_ORDER=["tripgogo","splitgogo","tg4b","holdco","personal"];
+const DEPT_ORDER=["executive","strategy","bizdev","marketing","engineering","finance","legal","unassigned"];
+const STATUS_META={
+  ready:{label:"Ready (agent)",color:"var(--green)"}, gated:{label:"Needs Zach",color:"var(--amber)"},
+  in_progress:{label:"In progress",color:"var(--blue)"},
+  blocked:{label:"Blocked",color:"var(--red)"}, done:{label:"Done",color:"var(--gray)"}
+};
+
+/* flatten */
+const TASKS=[]; const byId={};
+REGISTRY.initiatives.forEach(ini=>ini.tasks.forEach(t=>{
+  const o=Object.assign({},t,{initiative:ini.key,iniName:ini.name,brand:ini.brand,
+    dept:t.dept||"unassigned", deps:t.deps||[]});
+  TASKS.push(o); byId[o.id]=o;
+}));
+
+/* computed (graph-truthful) status */
+const depthCache={};
+function depth(id,stack){
+  if(depthCache[id]!=null)return depthCache[id];
+  const t=byId[id]; if(!t)return 0; stack=stack||new Set();
+  if(stack.has(id))return 0; stack.add(id);
+  let d=0; (t.deps||[]).forEach(dp=>{ if(byId[dp]) d=Math.max(d,1+depth(dp,stack)); });
+  stack.delete(id); depthCache[id]=d; return d;
+}
+function effStatus(t){
+  if(t.status==="done")return "done";
+  if(t.status==="in_progress")return "in_progress";
+  const deps=(t.deps||[]).filter(d=>byId[d]);
+  const allDone=deps.every(d=>byId[d].status==="done"||effStatus(byId[d])==="done");
+  if(!allDone) return "blocked";
+  const human=["zach","counsel","security","external"].includes(t.gate);
+  return human?"gated":"ready";
+}
+TASKS.forEach(t=>{t._eff=effStatus(t); t._depth=depth(t.id);});
+
+/* ===================== state ===================== */
+const state={view:"map",lane:"brand",brands:new Set(),statuses:new Set()};
+
+/* ===================== filters UI ===================== */
+function buildFilterChips(){
+  const bf=document.getElementById("brandFilters");
+  BRAND_ORDER.filter(b=>TASKS.some(t=>t.brand===b)).forEach(b=>{
+    const c=document.createElement("span"); c.className="fchip"; c.textContent=BRANDS[b].label;
+    c.dataset.brand=b; c.onclick=()=>{toggleSet(state.brands,b);paint(c,b,BRANDS[b].color);render();};
+    bf.appendChild(c);
+  });
+  const sf=document.getElementById("statusFilters");
+  Object.keys(STATUS_META).forEach(s=>{
+    const c=document.createElement("span"); c.className="fchip"; c.textContent=STATUS_META[s].label;
+    c.dataset.status=s; c.onclick=()=>{toggleSet(state.statuses,s);paintStatus(c,s);render();};
+    sf.appendChild(c);
+  });
+}
+function toggleSet(set,v){ set.has(v)?set.delete(v):set.add(v); }
+function paint(el,b,color){ el.classList.toggle("on"); el.style.background=el.classList.contains("on")?color:"transparent"; }
+function paintStatus(el,s){
+  el.classList.toggle("on");
+  const col=getComputedStyle(document.documentElement).getPropertyValue(STATUS_META[s].color.replace("var(","").replace(")",""))||"#888";
+  el.style.background=el.classList.contains("on")?col.trim():"transparent";
+}
+function visible(t){
+  if(state.brands.size && !state.brands.has(t.brand))return false;
+  if(state.statuses.size && !state.statuses.has(t._eff))return false;
+  return true;
+}
+
+/* ===================== counts ===================== */
+function renderCounts(){
+  const c=document.getElementById("counts"); c.innerHTML="";
+  const order=["ready","gated","in_progress","blocked","done"];
+  order.forEach(s=>{
+    const n=TASKS.filter(t=>t._eff===s).length;
+    const el=document.createElement("span"); el.className="chip";
+    el.innerHTML=`<span class="dot" style="background:${cssv(STATUS_META[s].color)}"></span>${STATUS_META[s].label} <b style="margin-left:2px">${n}</b>`;
+    c.appendChild(el);
+  });
+}
+function cssv(v){ if(!v.startsWith("var("))return v; const n=v.slice(4,-1).trim();
+  return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||"#888"; }
+
+/* ===================== legend ===================== */
+function renderLegend(){
+  const l=document.getElementById("legend");
+  l.innerHTML=`
+   <span><span class="dot" style="background:var(--green)"></span> Ready — agent can act now (prereqs done, gate auto)</span>
+   <span><span class="dot" style="background:var(--amber)"></span> Ready — needs Zach (prereqs done, human gate)</span>
+   <span><span class="dot" style="background:var(--blue)"></span> In progress</span>
+   <span><span class="dot" style="background:var(--red)"></span> Blocked</span>
+   <span><span class="dot" style="background:var(--gray)"></span> Done</span>
+   <span>◆ = human gate (needs Zach / counsel / security / external)</span>
+   <span>‼ / ! = priority</span>`;
+}
+
+/* ===================== MAP ===================== */
+const CARD_W=190,CARD_H=78,COL_W=240,VGAP=14,LEFT=150,TOPPAD=10;
+function laneKeyOf(t){ return state.lane==="brand"?t.brand:t.dept; }
+function laneMeta(k){ return state.lane==="brand"?BRANDS[k]:DEPTS[k]; }
+function laneOrder(){ const ord=state.lane==="brand"?BRAND_ORDER:DEPT_ORDER;
+  const present=new Set(TASKS.filter(visible).map(laneKeyOf));
+  return ord.filter(k=>present.has(k)); }
+
+function renderMap(){
+  document.getElementById("stage").style.display="block";
+  document.getElementById("board").style.display="none";
+  const inner=document.getElementById("inner");
+  const svg=document.getElementById("edges");
+  inner.querySelectorAll(".node,.laneband,.lanelabel").forEach(n=>n.remove());
+  const vis=TASKS.filter(visible);
+  const maxDepth=Math.max(0,...vis.map(t=>t._depth));
+  const lanes=laneOrder();
+  let top=TOPPAD; const pos={};
+  lanes.forEach(lk=>{
+    const lt=vis.filter(t=>laneKeyOf(t)===lk).sort((a,b)=>a._depth-b._depth||a.id.localeCompare(b.id));
+    const counters={}; let maxStack=0;
+    const laneTop=top+34;
+    lt.forEach(t=>{
+      const col=t._depth; const slot=counters[col]||0; counters[col]=slot+1; maxStack=Math.max(maxStack,counters[col]);
+      const x=LEFT+col*COL_W; const y=laneTop+slot*(CARD_H+VGAP);
+      pos[t.id]={x,y};
+    });
+    const laneH=34+Math.max(1,maxStack)*(CARD_H+VGAP)+10;
+    // band
+    const band=document.createElement("div"); band.className="laneband"; band.style.top=top+"px"; band.style.height=laneH+"px";
+    inner.appendChild(band);
+    const lbl=document.createElement("div"); lbl.className="lanelabel"; lbl.style.position="sticky";
+    lbl.style.top="0"; lbl.innerHTML=`<span class="dot" style="background:${laneMeta(lk).color}"></span>${laneMeta(lk).label}`;
+    lbl.style.marginTop=(top+6)+"px"; lbl.style.marginLeft="8px"; lbl.style.float="left";
+    inner.appendChild(lbl);
+    top+=laneH;
+  });
+  const totalW=LEFT+(maxDepth+1)*COL_W+20, totalH=top+10;
+  inner.style.width=totalW+"px"; inner.style.height=totalH+"px";
+  svg.setAttribute("width",totalW); svg.setAttribute("height",totalH);
+  // nodes
+  vis.forEach(t=>{
+    const p=pos[t.id]; const node=document.createElement("div");
+    const cls={ready:"nready glow",gated:"ngated",in_progress:"nprog",blocked:"nblk",done:"ndone"}[t._eff];
+    node.className="node "+cls; node.style.left=p.x+"px"; node.style.top=p.y+"px";
+    node.onclick=()=>openDrawer(t.id);
+    node.innerHTML=nodeInner(t);
+    inner.appendChild(node);
+  });
+  // edges
+  let paths="";
+  const defs=`<defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1L9 5L1 9" fill="none" stroke="var(--edge)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1L9 5L1 9" fill="none" stroke="var(--edgeRed)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>`;
+  vis.forEach(t=>{
+    (t.deps||[]).forEach(d=>{
+      const src=pos[d], dst=pos[t.id]; if(!src||!dst)return;
+      const x1=src.x+CARD_W, y1=src.y+CARD_H/2, x2=dst.x, y2=dst.y+CARD_H/2;
+      const blocked=t._eff==="blocked";
+      const c=blocked?"var(--edgeRed)":"var(--edge)"; const m=blocked?"url(#ahr)":"url(#ah)";
+      const dash=blocked?'stroke-dasharray="5 4"':"";
+      const mx=(x1+x2)/2;
+      paths+=`<path d="M${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" fill="none" stroke="${c}" stroke-width="1.6" ${dash} marker-end="${m}"/>`;
+    });
+  });
+  svg.innerHTML=defs+paths;
+}
+function nodeInner(t){
+  const gate=(t.gate&&t.gate!=="auto"&&t.gate!==null)?`<span class="badge" style="background:var(--amberbg);color:var(--amber)">◆ ${t.gate}</span>`:"";
+  const pr=t.priority?`<span class="badge" style="background:var(--redbg);color:var(--red)">${t.priority==="!!"?"‼":"!"}</span>`:"";
+  const owner=DEPTS[t.dept].label+(t.agent?" · "+t.agent:"");
+  return `<div class="ntitle">${t.id} · ${esc(t.title)}</div>
+    <div class="nmeta"><span style="color:${(state.lane==='brand'?DEPTS[t.dept]:BRANDS[t.brand]).color};font-weight:600">${state.lane==='brand'?DEPTS[t.dept].label:BRANDS[t.brand].label}</span>
+    <span>·</span><span>${esc(t.agent||t.iniName.split(" ")[0])}</span>${pr}${gate}</div>`;
+}
+
+/* ===================== BOARD ===================== */
+const BUCKETS=[["now","Now (ready / in progress)"],["next","Next (1 dep away)"],["later","Later (blocked)"],["done","Done"]];
+function bucketOf(t){
+  if(t._eff==="done")return "done";
+  if(t._eff==="ready"||t._eff==="in_progress"||t._eff==="gated")return "now";
+  const deps=(t.deps||[]).filter(d=>byId[d]); const unmet=deps.filter(d=>byId[d]._eff!=="done");
+  return unmet.length<=1?"next":"later";
+}
+function renderBoard(){
+  document.getElementById("stage").style.display="none";
+  const b=document.getElementById("board"); b.style.display="block"; b.innerHTML="";
+  const lanes=laneOrder();
+  const grid=document.createElement("div"); grid.className="bgrid";
+  grid.style.gridTemplateColumns=`120px repeat(${BUCKETS.length},1fr)`;
+  grid.appendChild(cell("bhead",""));
+  BUCKETS.forEach(([k,lab])=>grid.appendChild(cell("bhead",lab)));
+  const vis=TASKS.filter(visible);
+  lanes.forEach(lk=>{
+    const lane=document.createElement("div"); lane.className="blane";
+    lane.innerHTML=`<span class="dot" style="background:${laneMeta(lk).color}"></span>${laneMeta(lk).label}`;
+    grid.appendChild(lane);
+    BUCKETS.forEach(([bk])=>{
+      const c=document.createElement("div"); c.className="bcell";
+      const items=vis.filter(t=>laneKeyOf(t)===lk && bucketOf(t)===bk)
+        .sort((a,b)=>(a.priority?0:1)-(b.priority?0:1));
+      if(!items.length){c.innerHTML='<span class="empty">—</span>';}
+      items.forEach(t=>{
+        const cls={ready:"nready",gated:"ngated",in_progress:"nprog",blocked:"nblk",done:"ndone"}[t._eff];
+        const card=document.createElement("div"); card.className="bcard "+cls; card.onclick=()=>openDrawer(t.id);
+        const gate=(t.gate&&t.gate!=="auto")?`<span class="badge" style="background:var(--amberbg);color:var(--amber)">◆ ${t.gate}</span>`:"";
+        const pr=t.priority?`<span class="badge" style="background:var(--redbg);color:var(--red)">${t.priority==="!!"?"‼":"!"}</span>`:"";
+        const blockedBy=(bk==="next"||bk==="later")?blockNote(t):"";
+        card.innerHTML=`<div class="ntitle">${t.id} · ${esc(t.title)}</div>
+          <div class="nmeta"><span style="color:${(state.lane==='brand'?DEPTS[t.dept]:BRANDS[t.brand]).color};font-weight:600">${state.lane==='brand'?DEPTS[t.dept].label:BRANDS[t.brand].label}</span>${pr}${gate}</div>
+          ${blockedBy}`;
+        c.appendChild(card);
+      });
+      grid.appendChild(c);
+    });
+  });
+  b.appendChild(grid);
+}
+function blockNote(t){
+  const unmet=(t.deps||[]).filter(d=>byId[d]&&byId[d]._eff!=="done").map(d=>d);
+  if(!unmet.length)return "";
+  return `<div class="nmeta" style="margin-top:4px;color:var(--red)">waiting on: ${unmet.join(", ")}</div>`;
+}
+function cell(cls,txt){const d=document.createElement("div");d.className=cls;d.textContent=txt;return d;}
+
+/* ===================== DRAWER ===================== */
+function openDrawer(id){
+  const t=byId[id]; const ini=REGISTRY.initiatives.find(i=>i.key===t.initiative);
+  const body=document.getElementById("drawerBody");
+  const deps=(t.deps||[]).map(d=>byId[d]?`<div class="deprow"><span class="dot" style="background:${cssv(STATUS_META[byId[d]._eff].color)}"></span><code>${d}</code> ${esc(byId[d].title)}</div>`:`<div class="deprow"><span class="dot" style="background:var(--hint)"></span><code>${d}</code> (external)</div>`).join("")||'<span class="empty">none — this is a root task</span>';
+  const blockers=(t.deps||[]).filter(d=>byId[d]&&byId[d]._eff!=="done");
+  const dependents=TASKS.filter(x=>(x.deps||[]).includes(id));
+  body.innerHTML=`
+    <div class="kv" style="margin-top:2px"><span class="badge" style="background:${laneBg(t)};color:${cssv(STATUS_META[t._eff].color)};border:1px solid ${cssv(STATUS_META[t._eff].color)}">${STATUS_META[t._eff].label}</span></div>
+    <h2>${t.id} · ${esc(t.title)}</h2>
+    <div class="sub">${esc(ini.name)}</div>
+    <div class="kv"><div class="k">Owner</div>${BRANDS[t.brand].label} · ${DEPTS[t.dept].label}${t.agent?" · "+esc(t.agent):""}</div>
+    <div class="kv"><div class="k">Gate</div>${t.gate?t.gate:"—"} ${t.priority?` &nbsp; <b>priority ${t.priority}</b>`:""}</div>
+    <div class="kv"><div class="k">Exit criterion / status</div>${esc(t.exit||"—")}</div>
+    <div class="kv"><div class="k">Depends on</div><div class="deplist">${deps}</div></div>
+    ${blockers.length?`<div class="kv"><div class="k">Currently blocked by</div>${blockers.map(d=>`<code>${d}</code>`).join(" ")}</div>`:""}
+    ${dependents.length?`<div class="kv"><div class="k">Unblocks</div>${dependents.map(d=>`<code>${d.id}</code>`).join(" ")}</div>`:""}
+    <div class="kv"><div class="k">Initiative objective</div>${esc(ini.objective)}</div>
+    <div class="kv"><div class="k">OKRs</div>${ini.krs.map(k=>`<div style="margin:3px 0">${esc(k)}</div>`).join("")}</div>`;
+  document.getElementById("scrim").style.display="block";
+  document.getElementById("drawer").style.display="block";
+}
+function laneBg(t){return "transparent";}
+function closeDrawer(){document.getElementById("scrim").style.display="none";document.getElementById("drawer").style.display="none";}
+document.getElementById("scrim").onclick=closeDrawer;
+
+/* ===================== render router ===================== */
+function render(){ renderCounts(); state.view==="map"?renderMap():renderBoard(); }
+
+/* segmented controls */
+document.getElementById("viewSeg").addEventListener("click",e=>{
+  if(e.target.dataset.v){ state.view=e.target.dataset.v;
+    [...e.currentTarget.children].forEach(b=>b.classList.toggle("on",b===e.target)); render(); }});
+document.getElementById("laneSeg").addEventListener("click",e=>{
+  if(e.target.dataset.l){ state.lane=e.target.dataset.l;
+    [...e.currentTarget.children].forEach(b=>b.classList.toggle("on",b===e.target)); render(); }});
+
+function esc(s){return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+/* init */
+document.getElementById("sub").textContent=`Dependency-driven roadmap · ${TASKS.length} tasks across ${REGISTRY.initiatives.length} initiatives · baked ${REGISTRY.generated}. Readiness computed from the graph.`;
+buildFilterChips(); renderLegend(); render();
+</script>
+</body>
+</html>

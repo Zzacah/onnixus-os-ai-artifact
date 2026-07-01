@@ -1,0 +1,186 @@
+# Onnixus Operating System — STREAM REGISTRY + settings
+# =====================================================================
+# This file is the single source of truth for what the system tracks.
+# It is meant to CHANGE. Add a project, retire one, or reweight here and
+# every part of the engine (planner, weekly review, cockpit) adapts —
+# nothing assumes a fixed number of streams.
+#
+# To ADD a stream:   copy a block under `streams:`, set status: active,
+#                    pick a color + target, and (if shared) a basecamp_todolist.
+# To RETIRE a stream: set status: archived (kept for history, ignored by planner).
+# The monthly `onnixus-priority-review` proposes these changes for your approval.
+# =====================================================================
+
+# SOURCE OF TRUTH = the markdown backlog files, written DIRECTLY by Cowork in-session.
+# No manual sync step. (2026-06-23: Basecamp retired as a dependency — Luis doesn't
+# live in it, so the Mac-side basecamp-sync.sh push is no longer in the loop.)
+source_of_truth:
+  shared:  "_ops/backlog.md"
+  private: "_ops/private/income-bd.md"
+  context: "_ops/CONTEXT.md"
+  opportunities: "_ops/OPPORTUNITIES.md"   # ranked monetization/supply/partnership/connectivity + captured insights; planners + strategy-research + bd-agent read and feed this
+  rule: "When a task finishes — or Zach reports it done — write [x] + a dated CONTEXT line in the SAME session. Never wait for Zach to repeat it."
+
+# Standing mandates the whole engine honors continuously (not one-off tasks).
+standing_mandates:
+  - id: tripgogo_monetization
+    rule: "Always be hunting ways to monetize TripGoGo and improve its supply, partnerships, and connectivity. Treat this as an ongoing background objective for every product/BD/strategy cycle."
+  - id: auto_capture_opportunities
+    rule: "Auto-record every insight, decision, or potential improvement to the OS in the SAME session it surfaces: append to _ops/OPPORTUNITIES.md (rank it), drop a dated _ops/CONTEXT.md line, and add a backlog/income-bd task if actionable. Never wait to be asked."
+  - id: surface_hot_opportunities
+    rule: "Planners (daily/weekly) and the priority-review read OPPORTUNITIES.md and surface anything in the 'Hot' tier when proposing what Zach should do, so exciting opportunities get jumped on, not buried."
+  - id: direct_supply_climb
+    rule: "Continuously advance the affiliate→direct→platform climb: hunt direct-supply, partnership, and margin opportunities, and treat SplitGoGo money movement as a strategic dependency for TripGoGo. Initiative roadmap + OKRs live in _ops/initiatives/direct-supply.md."
+
+# Every working day, all three PRODUCT lines must advance (Zach directive 2026-06-25).
+daily_product_coverage:
+  products: [tripgogo, splitgogo, tg4b]
+  rule: "Each of the three product lines gets a daily NEXT-ACTION every working day: either a Zach work block OR an agent-carried task (research / draft / triage via the bd / content / strategy / email agents). A product advancing via an agent COUNTS, since Zach can only deep-work one or two things a day. The planner shows each product's daily move and who carries it. This is a FLOOR in addition to (not replacing) per-stream weekly targets."
+  gates: "Respect each product's current gate when choosing the move: SplitGoGo = go-live ops + pilot prep until the embed is live; TG4B = resolve the open decisions + ICP/use-case prep until launch; TripGoGo = supply/monetization + product. On travel days (config.travel), coverage may be agent-only."
+
+# ── GOVERNANCE (execution layer for multi-step initiatives) ───────────
+# Standard + how-to: _ops/initiatives/README.md. Each major cross-department effort
+# gets one authoritative roadmap file with an OKR cascade + a task-DAG + gates.
+governance:
+  initiatives_dir: "_ops/initiatives/"
+  rule: >
+    Treat each _ops/initiatives/<name>.md as the authoritative roadmap for that initiative.
+    Each planning cycle, compute the ready frontier (tasks whose depends_on are all done, status != done)
+    and surface ready tasks as candidate next-actions, respecting daily_product_coverage + priority_model.
+    Never surface a blocked task. On completion, verify the task's exit criterion; auto-advance deterministic
+    (gate: auto) tasks, and route zach/counsel/security/external gates for sign-off and log them in the file's
+    gate log. Mirror the active ready frontier into backlog.md. Weekly-review audits KR movement;
+    priority-review re-scores OKRs.
+  gate_types: [auto, zach, counsel, security, external]
+  autonomous_execution:
+    enabled: true
+    executor: onnixus-initiative-executor
+    rule: >
+      Don't wait for the daily/weekly schedule. Whenever a task becomes unblocked (enters the ready
+      frontier) and is agent-executable (gate: auto and a research/analysis/drafting/file-authoring/
+      status task within Cowork's safe capabilities), work it immediately and continuously, auto-updating
+      its status + the gate log in the initiative file and mirroring to CONTEXT/backlog, then recompute the
+      frontier and continue. STOP only at: a human gate (zach/counsel/security/external), a prohibited or
+      approval-required action (external sends, money, account creation, publishing, live config/agent edits),
+      a task needing code execution on the Mac (write a Claude Code handoff and mark it handed-off), or the
+      token limit. Keep a "Manual / needs-Zach" list in the initiative file current and surface it.
+  active_initiatives:
+    - {file: "_ops/initiatives/direct-supply.md", stream: direct_supply, status: active}
+    - {file: "_ops/initiatives/tripgogo-conversion.md", stream: tripgogo, status: active}   # TOP near-term priority: fix the funnel → revenue/funding
+    - {file: "_ops/initiatives/finance-stack.md", stream: finance_stack, status: active}   # standardize product + holdco financial statements/accounting/bookkeeping; Phase 1 done
+
+# ── DEPARTMENTS REGISTRY ──────────────────────────────────────────────
+# The holdco org model: company-global -> department head (global rules) ->
+# brand manager (per-brand context) -> worker (task agent). Agents load only
+# their slice. The Mission Control dashboard + planners read this.
+# scope: company (sets global, serves all brands) | matrixed (head + a manager per brand)
+# brands use the stream keys: tripgogo, splitgogo, tg4b
+departments:
+  - {key: executive, name: "Executive office", scope: company, head: "_ops/departments/executive/HEAD.md",
+     workers: [onnixus-daily-planner, onnixus-weekly-planner, onnixus-weekly-review, onnixus-priority-review, onnixus-context-digest, onnixus-cockpit-refresh, onnixus-inbox-sync, onnixus-tz-flip-amsterdam, onnixus-initiative-executor], status: active}
+  - {key: strategy, name: "Strategy & research", scope: company, head: "_ops/departments/strategy/HEAD.md",
+     workers: [onnixus-strategy-research], status: active}
+  - {key: bizdev, name: "Biz dev & sales", scope: matrixed, head: "_ops/departments/bizdev/HEAD.md",
+     # onnixus-bd-agent = ON-DEMAND (harness _ops/bd/BD_AGENT.md), NOT a scheduled folder yet; email-triage-digest is scheduled + shared with marketing
+     brands: {tripgogo: active, splitgogo: gated, tg4b: pre-launch}, workers: [onnixus-bd-agent (on-demand), email-triage-digest], status: building}
+  - {key: marketing, name: "Marketing", scope: matrixed, head: "_ops/departments/marketing/HEAD.md",
+     # onnixus-growth-analyst added 2026-06-26: full-funnel conversion/analytics expert (harness _ops/departments/marketing/GROWTH_ANALYST.md); on-demand + weekly; product-funnel pull is Mac-side
+     # onnixus-reddit-scout added 2026-06-27: value-first Reddit listen-and-draft agent (harness _ops/departments/marketing/REDDIT_LISTEN_AGENT.md); drafts helpful replies, NEVER auto-posts; Zach posts from his existing personal account
+     brands: {tripgogo: active, splitgogo: hold, tg4b: active}, workers: [onnixus-content-engine, email-triage-digest, "onnixus-growth-analyst (on-demand)", "onnixus-reddit-scout (on-demand)"], status: needs_attention}
+  - {key: engineering, name: "Engineering", scope: matrixed, head: "_ops/departments/engineering/HEAD.md",
+     # basecamp-dev-tracker-digest RETIRED + ARCHIVED 2026-06-25 (Basecamp dependency dropped) -> no scheduled worker; Zach + Claude Code execute via _ops/dev/ handoffs
+     brands: {tripgogo: active, splitgogo: in_progress, tg4b: pre-launch}, workers: [], status: active}
+  - {key: finance, name: "Finance", scope: matrixed, head: "_ops/departments/finance/HEAD.md",
+     # STAFFED 2026-06-26: onnixus-finance-agent (on-demand + monthly close; Mac-side, needs prod-DB SSH + iCloud docs root). Harness: _ops/departments/finance/FINANCE_AGENT.md (implements AI Automation Playbook B5)
+     brands: {tripgogo: idle, splitgogo: active, tg4b: idle}, workers: ["onnixus-finance-agent (on-demand)"], status: building}
+  - {key: legal, name: "Legal & corporate", scope: matrixed, head: "_ops/departments/legal/HEAD.md",
+     # intentionally UNSTAFFED -> founder + counsel led, not a missing agent. 'corp' is a deliberate non-brand entity (corporate/BV), kept outside the 3-brand matrix
+     brands: {splitgogo: needs_attention, corp: active}, workers: [], status: awaiting}
+  # PERSONAL ENTITY: "zach-scott" is Zach himself, a non-business entity alongside the 3 product brands
+  # (Onnixus OS is becoming a general agent-management tool spanning business + personal). Job Applications
+  # is its first department. PRIVATE stream (never sync, never expose externally). The files live in the
+  # separate "Job Applications" project (../Job Applications/); this registry + the dashboard point at them.
+  - {key: job-applications, name: "Job Applications", scope: personal, entity: zach-scott,
+     head: "_ops/departments/job-applications/HEAD.md", private: true,
+     # the four "employees"; on-demand; SKILL files live in ../Job Applications/_ops/agents/
+     workers: [job-search-agent, resume-writer, cover-letter-writer, "interview-prep-agent (planned)"],
+     brands: {zach-scott: active}, status: active}
+  - {key: personal-finance, name: "Personal Finance", scope: personal, entity: zach-scott,
+     head: "_ops/departments/personal-finance/HEAD.md", private: true,
+     # Zach's automated personal budget + 3-jurisdiction taxes. Workbook: Life/Finance/Household Budget (Master).xlsx; agent SKILL: ~/Claude/Scheduled/household-budget-ingest/
+     workers: ["household-budget-ingest"],
+     brands: {zach-scott: active}, status: active}
+
+basecamp:
+  status: archived                  # kept for reference / optional Luis mirror only; NOT a sync dependency
+  account_id: "5993102"
+  project_bucket: "42954660"        # TripGoGo project
+  todoset_id: "8967179490"
+  # Optional one-way mirror only. The markdown files above are authoritative; nothing blocks on Basecamp.
+
+calendar:
+  # Two calendars, both planner-managed:
+  work_id: "[REDACTED_EMAIL]"  # "Daily Claude Schedule" — WORK blocks only
+  personal_id: "[REDACTED_EMAIL]"   # PERSONAL anchors (morning routine, gym, meals) + life
+  home_timezone: "Europe/Amsterdam"
+  active_timezone: "America/Edmonton"    # WHERE ZACH IS NOW (Calgary). Plan in this tz.
+  # Travel-aware schedule — onnixus-tz-flip-amsterdam (one-time, Jul 1) flips anchors+job block back to Amsterdam.
+  timezone_schedule:
+    - {from: "2026-06-22", tz: "America/Edmonton", note: "Calgary"}
+    - {from: "2026-06-29", tz: "America/Edmonton", note: "fly back to Amsterdam — travel day, light/no work"}
+    - {from: "2026-06-30", tz: "Europe/Amsterdam", note: "settle / buffer"}
+    - {from: "2026-07-01", tz: "Europe/Amsterdam", note: "resume Amsterdam hours"}
+  # The planner writes work blocks to work_id and protects/maintains personal anchors on personal_id.
+
+workday:
+  flexible: true                 # no fixed 9–18 window; fill work around real events + personal anchors
+  outer_bounds: ["08:00","21:00"]# soft sanity bounds — don't schedule work outside this unless an event forces it
+  structure: light               # 3–4 dynamic deep-work blocks/day + 1 agenda event; NO rigid recurring template
+  deep_blocks_per_day: 4         # target ceiling, not a quota
+  block_minutes: 90
+  personal_anchors:              # planner treats these as protected (they live on personal_id)
+    - "🌅 Morning routine"
+    - "🏋️ Exercise / gym"
+    - "🥗 Lunch"
+    - "🍽️ Dinner"
+
+# Standing WORK blocks the planner keeps in place daily and schedules around (on work_id).
+standing_work_blocks:
+  - {key: income, name: "💼 Job search", minutes: 60, recurrence: daily, color: "5",
+     note: "1h/day job search + startup networking + co-founder hunt. STANDING until Zach says stop (found a job / no longer needs one). Time of day flexible."}
+
+travel:
+  note: "Jun 29 = fly Calgary→Amsterdam (no/low work). Jun 30 = settle. Jul 1 = resume Amsterdam hours."
+
+# How the planner should think about balance. Targets are GUIDES, not quotas —
+# the planner may deviate when deadlines/leverage justify it, but must surface when it does.
+priority_model:
+  factors:                      # what the planner weighs when choosing the day's focus
+    - hard_deadlines
+    - unblocking_dependencies   # e.g. sending Luis response unblocks B2B
+    - momentum                  # from CONTEXT.md open threads
+    - strategic_leverage
+    - income_runway_reality     # Zach needs near-term income while building Onnixus
+  neglect_alert_days: 7         # warn if an active stream gets 0 time for this many days
+  rebalance: "weekly_floors are minimums to protect; over-investment in one stream is flagged, not blocked"
+
+# ── STREAM REGISTRY ───────────────────────────────────────────────────
+# fields: key, name, status(active|archived), shared(bool), basecamp_todolist(null=private),
+#         color(Google colorId), target_per_week (blocks, or 'posts:N' for content)
+streams:
+  - {key: luis_bv,   name: "🔺 Luis & BV / Equity",        status: active, shared: true,  basecamp_todolist: "Luis & BV / Equity",   color: "11", target_per_week: "2 blocks"}
+  - {key: tripgogo,  name: "🔵 TripGoGo (consumer)",        status: active, shared: true,  basecamp_todolist: "TripGoGo (consumer)",  color: "9",  target_per_week: "2 blocks"}
+  - {key: tg4b,      name: "🟣 TripGoGo for Business",       status: active, shared: true,  basecamp_todolist: "TripGoGo for Business", color: "3",  target_per_week: "2 blocks"}
+  - {key: splitgogo, name: "🟢 SplitGoGo",                  status: active, shared: true,  basecamp_todolist: "SplitGoGo",            color: "10", target_per_week: "2 blocks"}
+  - {key: marketing, name: "📣 Marketing",                  status: active, shared: true,  basecamp_todolist: "Marketing",            color: "6",  target_per_week: "posts:3"}
+  - {key: bd,        name: "🤝 BD / Investors / Customers",  status: active, shared: false, basecamp_todolist: null,                   color: "2",  target_per_week: "3 blocks"}
+  - {key: income,    name: "💼 Income: Job + Co-founder",    status: active, shared: false, basecamp_todolist: null,                   color: "5",  target_per_week: "2 blocks"}
+  - {key: direct_supply, name: "🟡 Direct-Supply Initiative", status: active, shared: true, basecamp_todolist: null,                color: "7",  target_per_week: "2 blocks"}  # cross-dept; roadmap in _ops/initiatives/direct-supply.md (governance layer)
+  - {key: finance_stack, name: "💰 Finance Stack", status: active, shared: true, basecamp_todolist: null,                color: "8",  target_per_week: "1 block"}  # cross-product finance/accounting standardization; roadmap in _ops/initiatives/finance-stack.md
+  # Example of how a new project slots in (uncomment + edit):
+  # - {key: carbon, name: "🟠 Carbon Capital", status: active, shared: false, basecamp_todolist: null, color: "6", target_per_week: "1 block"}
+
+priority_convention:
+  "!!": "must-do this week"
+  "!": "should-do"
+  "": "backlog"

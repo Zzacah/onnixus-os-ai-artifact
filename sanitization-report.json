@@ -1,0 +1,140 @@
+{
+  "generated_from": {
+    "artifacts": "/Users/zachscott/Claude/Artifacts",
+    "_ops": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops",
+    "scheduled": "/Users/zachscott/Claude/Scheduled"
+  },
+  "outputs": [
+    {
+      "group": "artifacts",
+      "source": "/Users/zachscott/Claude/Artifacts/onnixus-mission-control/index.html",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/artifacts/onnixus-mission-control.html",
+      "bytes": 96490,
+      "replacements": {
+        "absolute_user_path": 4,
+        "email": 1,
+        "percent": 16,
+        "sensitive_phrase": 7
+      }
+    },
+    {
+      "group": "artifacts",
+      "source": "/Users/zachscott/Claude/Artifacts/onnixus-os-architecture/index.html",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/artifacts/onnixus-os-architecture.html",
+      "bytes": 13422,
+      "replacements": {
+        "absolute_user_path": 1,
+        "percent": 1
+      }
+    },
+    {
+      "group": "artifacts",
+      "source": "/Users/zachscott/Claude/Artifacts/onnixus-roadmap/index.html",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/artifacts/onnixus-roadmap.html",
+      "bytes": 36567,
+      "replacements": {
+        "percent": 8,
+        "sensitive_phrase": 1
+      }
+    },
+    {
+      "group": "os-source",
+      "source": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/AGENTS.md",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/os-source/_ops/AGENTS.md",
+      "bytes": 8162,
+      "replacements": {}
+    },
+    {
+      "group": "os-source",
+      "source": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/STANDARD_AGENT_PREAMBLE.md",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/os-source/_ops/STANDARD_AGENT_PREAMBLE.md",
+      "bytes": 3172,
+      "replacements": {}
+    },
+    {
+      "group": "os-source",
+      "source": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/config.yaml",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/os-source/_ops/config.yaml",
+      "bytes": 16179,
+      "replacements": {
+        "email": 2
+      }
+    },
+    {
+      "group": "os-source",
+      "source": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/dev/heartbeat.py",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/os-source/_ops/dev/heartbeat.py",
+      "bytes": 14796,
+      "replacements": {
+        "absolute_user_path": 5
+      }
+    },
+    {
+      "group": "scheduled",
+      "source": "/Users/zachscott/Claude/Scheduled/onnixus-daily-planner/SKILL.md",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/os-source/Scheduled/onnixus-daily-planner.SKILL.md",
+      "bytes": 7314,
+      "replacements": {
+        "absolute_user_path": 1
+      }
+    },
+    {
+      "group": "scheduled",
+      "source": "/Users/zachscott/Claude/Scheduled/onnixus-context-digest/SKILL.md",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/os-source/Scheduled/onnixus-context-digest.SKILL.md",
+      "bytes": 3088,
+      "replacements": {
+        "absolute_user_path": 2
+      }
+    },
+    {
+      "group": "scheduled",
+      "source": "/Users/zachscott/Claude/Scheduled/onnixus-cockpit-refresh/SKILL.md",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/os-source/Scheduled/onnixus-cockpit-refresh.SKILL.md",
+      "bytes": 4988,
+      "replacements": {}
+    },
+    {
+      "group": "scheduled",
+      "source": "/Users/zachscott/Claude/Scheduled/onnixus-content-engine/SKILL.md",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/os-source/Scheduled/onnixus-content-engine.SKILL.md",
+      "bytes": 10424,
+      "replacements": {
+        "absolute_user_path": 1,
+        "percent": 2
+      }
+    },
+    {
+      "group": "scheduled",
+      "source": "/Users/zachscott/Claude/Scheduled/onnixus-roadmap-refresh/SKILL.md",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/os-source/Scheduled/onnixus-roadmap-refresh.SKILL.md",
+      "bytes": 3787,
+      "replacements": {}
+    },
+    {
+      "group": "scheduled",
+      "source": "/Users/zachscott/Claude/Scheduled/onnixus-strategy-research/SKILL.md",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/os-source/Scheduled/onnixus-strategy-research.SKILL.md",
+      "bytes": 3815,
+      "replacements": {
+        "absolute_user_path": 7
+      }
+    },
+    {
+      "group": "scheduled",
+      "source": "/Users/zachscott/Claude/Scheduled/onnixus-inbox-sync/SKILL.md",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/os-source/Scheduled/onnixus-inbox-sync.SKILL.md",
+      "bytes": 2599,
+      "replacements": {}
+    },
+    {
+      "group": "scheduled",
+      "source": "/Users/zachscott/Claude/Scheduled/onnixus-initiative-executor/SKILL.md",
+      "dest": "/Users/zachscott/Claude/Projects/Onnixus Technologies/_ops/careers/smartcat-5838436004/public-artifact-repo/os-source/Scheduled/onnixus-initiative-executor.SKILL.md",
+      "bytes": 3639,
+      "replacements": {
+        "absolute_user_path": 2
+      }
+    }
+  ]
+}

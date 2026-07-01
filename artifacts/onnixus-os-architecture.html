@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Onnixus Os Architecture",
+  "schemaVersion": 1,
+  "description": "Onnixus OS system architecture, Mermaid diagrams with a Current/Target toggle. Current = config.yaml -> scheduled agents -> _ops files -> artifacts -> connectors -> Mac-side Claude Code. Target = router/orchestrator + architect agent + plugin-backed departments + config-level global_mandates/paths + standard agent preamble + per-brand template instances + structured initiative schema. Built from the implementation map of /_ops, /Scheduled, /Artifacts."
+}
+</script>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Onnixus OS — Architecture</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.15.0/dist/mermaid.min.js" integrity="sha384-yQ4mmBBT+vhTAwjFH0toJXNYJ6O4usWnt6EPIdWwrRvx2V/n5lXuDZQwQFeSFydF" crossorigin="anonymous"></script>
+<style>
+  :root{ color-scheme: light;
+    --bg:#ffffff; --bg2:#f6f7f9; --text:#14171a; --muted:#5b6470; --border:rgba(20,23,26,.12);
+    --blue:#2563eb; --amber:#d97706; --green:#16a34a; --purple:#7c3aed; --gray:#6b7280; --indigo:#3b3fcc;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);font-size:14px;line-height:1.55}
+  .wrap{padding:18px 22px 60px;max-width:1180px;margin:0 auto}
+  h1{font-size:20px;font-weight:600;margin:0 0 2px}
+  .sub{color:var(--muted);font-size:12.5px;margin-bottom:14px}
+  .seg{display:inline-flex;border:1px solid rgba(20,23,26,.22);border-radius:9px;overflow:hidden;margin-bottom:6px}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:8px 16px;font-size:13px;cursor:pointer;font-weight:500}
+  .seg button.on{background:var(--blue);color:#fff}
+  .caption{font-size:12.5px;color:var(--muted);margin:8px 2px 12px}
+  #diagram{border:1px solid var(--border);border-radius:14px;background:var(--bg2);padding:16px;overflow:auto}
+  #diagram svg{max-width:[REDACTED_PERCENT];height:auto}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin:12px 2px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:11px;height:11px;border-radius:3px;display:inline-block}
+  .key{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:var(--bg)}
+  .card h3{font-size:14px;font-weight:600;margin:0 0 8px}
+  .card ul{margin:0;padding-left:18px}
+  .card li{margin:4px 0;font-size:12.5px}
+  .delta{color:var(--amber);font-weight:500}
+  @media (max-width:820px){.key{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Onnixus OS — System Architecture</h1>
+  <div class="sub">How the operating system is implemented today, and the target shape after the improvements. Toggle below.</div>
+
+  <div class="seg" id="seg">
+    <button data-d="current" class="on">Current implementation</button>
+    <button data-d="target">Target architecture</button>
+    <button data-d="where">Where it lives</button>
+  </div>
+  <div class="caption" id="caption"></div>
+
+  <div id="diagram">Loading diagram…</div>
+
+  <div class="legend">
+    <span><span class="sw" style="background:#e6effe;border:1px solid #2563eb"></span> Entry / orchestration</span>
+    <span><span class="sw" style="background:#fbf0dc;border:1px solid #d97706"></span> _ops data (source of truth)</span>
+    <span><span class="sw" style="background:#e7f6ec;border:1px solid #16a34a"></span> Agents</span>
+    <span><span class="sw" style="background:#e6f0ff;border:1px solid #3b3fcc"></span> Plugin-backed expert</span>
+    <span><span class="sw" style="background:#f3e8ff;border:1px solid #7c3aed"></span> Artifacts</span>
+    <span><span class="sw" style="background:#eceef1;border:1px solid #6b7280"></span> Connectors</span>
+    <span><span class="sw" style="background:#fdeaea;border:1px solid #dc2626"></span> Mac-side</span>
+    <span><span class="sw" style="background:#fff7d6;border:1px solid #b58900"></span> New in target</span>
+  </div>
+
+  <div class="key">
+    <div class="card">
+      <h3>How a day runs today (the data flow)</h3>
+      <ul>
+        <li><b>config.yaml</b> is the single source of truth: streams, departments, initiatives, calendars, mandates.</li>
+        <li>05:00–06:15 the agents chain: inbox-sync → context-digest → cockpit-refresh → email-triage → daily-planner, each reading/writing the <b>_ops</b> markdown files.</li>
+        <li>The <b>initiative-executor</b> (3×/day) works the unblocked "ready frontier" of the initiative task-DAGs, writes status back, hands code to Claude Code via <b>_ops/dev</b> handoffs.</li>
+        <li><b>cockpit-refresh</b> + <b>roadmap-refresh</b> bake the Artifacts from the _ops files; connectors (Gmail, Calendar, Buffer, Brevo, GitHub, metrics) feed the live layers.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What changes in the target <span class="delta">(deltas)</span></h3>
+      <ul>
+        <li><span class="delta">global_mandates + paths</span> move into config.yaml; agents reference them instead of restating "draft-to-approve / no-em-dash / full path" 15 times.</li>
+        <li><span class="delta">Standard Agent Preamble</span> — one shared template every SKILL.md extends; each file becomes just its unique logic.</li>
+        <li><span class="delta">Departments become plugin-backed experts</span> — Finance extends the finance plugin's skills + connectors, etc. (piloted on one dept first).</li>
+        <li><span class="delta">Department = template, brand = instance</span> — per-brand context folders instead of one-size HEAD.md.</li>
+        <li><span class="delta">Structured initiative schema</span> — one parseable task-DAG format the executor + roadmap read deterministically.</li>
+        <li><span class="delta">Orchestrator/Router + Architect agent</span> — a dispatcher routes work to the right expert; the architect researches + writes a build-spec + owns the verification loop.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+const CURRENT = `flowchart LR
+  R1["CLAUDE.md (root router)"]:::entry --> R2["Onnixus CLAUDE.md"]:::entry
+  R2 --> C
+
+  subgraph SOT["_ops — source of truth"]
+    C["config.yaml<br/>streams · departments<br/>initiatives · calendars"]:::data
+    CTX["CONTEXT.md"]:::data
+    BK["backlog.md"]:::data
+    OPP["OPPORTUNITIES.md"]:::data
+    DEP["departments/*/HEAD.md (x9)"]:::data
+    INI["initiatives/*.md<br/>task-DAG + OKR + gates"]:::data
+    DEV["dev/ handoffs · bd/ · marketing/"]:::data
+  end
+
+  subgraph AG["Agents (Scheduled + on-demand)"]
+    PL["daily / weekly / monthly planners"]:::agent
+    DIG["context-digest"]:::agent
+    CK["cockpit-refresh"]:::agent
+    RM["roadmap-refresh"]:::agent
+    EX["initiative-executor<br/>autonomous loop"]:::agent
+    CE["content-engine"]:::agent
+    ET["email-triage"]:::agent
+    SR["strategy-research"]:::agent
+  end
+
+  subgraph ARTS["Artifacts (live dashboards)"]
+    MC["Mission Control"]:::art
+    ROAD["Live Roadmap"]:::art
+  end
+
+  subgraph CONN["Connectors / MCPs"]
+    GM["Gmail"]:::ext
+    GC["Calendar"]:::ext
+    GD["Drive"]:::ext
+    BUF["Buffer"]:::ext
+    BRE["Brevo"]:::ext
+    GH["GitHub"]:::ext
+    MET["onnixus-metrics"]:::ext
+  end
+
+  subgraph MACS["Mac-side execution"]
+    CC["Claude Code (dev handoffs)"]:::mac
+    BP["buffer-push.py"]:::mac
+  end
+
+  C --> PL
+  C --> DIG
+  PL --> CTX
+  PL --> BK
+  PL --> GC
+  DIG --> CTX
+  DIG --> GH
+  EX --> INI
+  EX --> CTX
+  EX --> CC
+  CK --> MC
+  CK --> MET
+  RM --> ROAD
+  INI --> RM
+  ET --> GM
+  CE --> BUF
+  CE --> BRE
+  CE --> BP
+  DEV --> CC
+
+  classDef entry fill:#e6effe,stroke:#2563eb,color:#14171a;
+  classDef data fill:#fbf0dc,stroke:#d97706,color:#14171a;
+  classDef agent fill:#e7f6ec,stroke:#16a34a,color:#14171a;
+  classDef art fill:#f3e8ff,stroke:#7c3aed,color:#14171a;
+  classDef ext fill:#eceef1,stroke:#6b7280,color:#14171a;
+  classDef mac fill:#fdeaea,stroke:#dc2626,color:#14171a;`;
+
+const TARGET = `flowchart LR
+  REQ["Request (Zach or trigger)"]:::entry --> ORCH["Orchestrator / Router<br/>dispatch to dept · brand · agent"]:::new
+
+  subgraph CFG["config.yaml — single source of truth ++"]
+    REG["departments + brands registry"]:::data
+    GMAND["global_mandates<br/>draft-to-approve · no-send · no-em-dash"]:::new
+    PATHS["paths registry"]:::new
+    SCHEMA["structured initiative schema"]:::new
+  end
+
+  PRE["Standard Agent Preamble<br/>role + inputs + outputs + mandates<br/>(every agent extends this)"]:::new
+
+  subgraph DEPTS["Departments = plugin-backed experts"]
+    FIN["Finance<br/>↳ finance plugin skills"]:::plugin
+    MKT["Marketing<br/>↳ marketing plugin"]:::plugin
+    PMD["Product<br/>↳ product-management plugin"]:::plugin
+    REST["strategy · bizdev · engineering<br/>legal · data · ops"]:::plugin
+  end
+
+  subgraph BR["Brand instances (template per brand)"]
+    TGG["tripgogo/CONTEXT"]:::data
+    SGG["splitgogo/CONTEXT"]:::data
+    TG4["tg4b/CONTEXT"]:::data
+  end
+
+  subgraph BUILD["Architect + verification loop"]
+    ARCH["onnixus-architect<br/>research · reuse-check · build-spec"]:::new
+    VER["verification pass"]:::new
+  end
+
+  subgraph EXEC["Execution + outputs"]
+    EX2["initiative-executor<br/>works structured DAG frontier"]:::agent
+    CC2["Claude Code"]:::mac
+    MC2["Mission Control"]:::art
+    ROAD2["Live Roadmap"]:::art
+  end
+
+  REG --> ORCH
+  GMAND --> PRE
+  PATHS --> PRE
+  PRE --> DEPTS
+  ORCH --> DEPTS
+  ORCH --> ARCH
+  ARCH --> VER
+  ARCH --> EX2
+  VER --> EX2
+  SCHEMA --> EX2
+  DEPTS --> BR
+  DEPTS --> EX2
+  EX2 --> CC2
+  EX2 --> ROAD2
+  EX2 --> MC2
+  CONN2["Connectors via plugins<br/>Gmail · Calendar · Buffer · Brevo · GitHub"]:::ext --> DEPTS
+
+  classDef entry fill:#e6effe,stroke:#2563eb,color:#14171a;
+  classDef data fill:#fbf0dc,stroke:#d97706,color:#14171a;
+  classDef agent fill:#e7f6ec,stroke:#16a34a,color:#14171a;
+  classDef art fill:#f3e8ff,stroke:#7c3aed,color:#14171a;
+  classDef ext fill:#eceef1,stroke:#6b7280,color:#14171a;
+  classDef mac fill:#fdeaea,stroke:#dc2626,color:#14171a;
+  classDef plugin fill:#e6f0ff,stroke:#3b3fcc,color:#14171a;
+  classDef new fill:#fff7d6,stroke:#b58900,color:#14171a;`;
+
+const WHERE = `flowchart TB
+  subgraph WS["/Users/[REDACTED]/Claude — Cowork workspace (the OS lives here)"]
+    OPS["_ops/  =  Onnixus OS<br/>config · departments · initiatives · bd · dev handoffs"]:::engine
+    SCH["Scheduled/  =  agent SKILLs"]:::engine
+    ART["Artifacts/  =  dashboards (cockpit · roadmap · this)"]:::engine
+    PC["Projects/Onnixus Technologies/<br/>TripGoGo (code checkouts) · SplitGoGo (git repo)<br/>docs · onnixus-metrics"]:::code
+  end
+  subgraph VEN["~/Documents/Ventures — business docs (not in this workspace)"]
+    VD["finance models · product docs · legal<br/>_Shared/Finance-Templates"]:::data
+  end
+  subgraph LIFE["~/Documents/Life — personal docs (not in this workspace)"]
+    LD["Household Budget · Taxes"]:::data
+  end
+  OPS -. reads for context .-> VD
+  OPS -. reads for context .-> LD
+  OPS -. drives builds in .-> PC
+
+  HOST["Host-ready mapping:<br/>_ops -> Kernel + Tenant Config (server-side)<br/>product folders -> deployable repos<br/>Documents -> tenant data + connectors"]:::new
+  WS --- HOST
+
+  classDef engine fill:#e7f6ec,stroke:#16a34a,color:#14171a;
+  classDef code fill:#e6f0ff,stroke:#3b3fcc,color:#14171a;
+  classDef data fill:#fbf0dc,stroke:#d97706,color:#14171a;
+  classDef new fill:#fff7d6,stroke:#b58900,color:#14171a;`;
+
+const CAPTIONS = {
+  current: "Today: config.yaml drives a chain of scheduled agents that read/write the _ops markdown files, bake the dashboards, and call connectors. Code execution is handed to Claude Code on the Mac.",
+  target: "Target: a router dispatches work to plugin-backed department experts that all extend one preamble and config-level mandates; an architect agent researches + specs + verifies; initiatives use one structured schema.",
+  where: "Three stores: the Cowork workspace holds the OS (_ops + Scheduled + Artifacts) AND the product code; ~/Documents/Ventures + ~/Documents/Life hold business + personal docs the OS reads as context. Hosting means splitting these intermingled stores into clean layers."
+};
+
+mermaid.initialize({ startOnLoad:false, theme:'base', flowchart:{ curve:'basis', nodeSpacing:42, rankSpacing:56 },
+  themeVariables:{ fontSize:'13px', fontFamily:'-apple-system,Inter,sans-serif',
+    lineColor:'#9aa3ad', primaryBorderColor:'#9aa3ad', clusterBkg:'#ffffff', clusterBorder:'#d8dce1' } });
+
+let cur="current";
+async function draw(){
+  const def = {current:CURRENT, target:TARGET, where:WHERE}[cur];
+  document.getElementById("caption").textContent = CAPTIONS[cur];
+  const el = document.getElementById("diagram");
+  try{
+    const { svg } = await mermaid.render("g_"+cur+"_"+Date.now(), def);
+    el.innerHTML = svg;
+  }catch(e){ el.innerHTML = '<pre style="color:#dc2626;white-space:pre-wrap">'+(e&&e.message?e.message:e)+'</pre>'; }
+}
+document.getElementById("seg").addEventListener("click",e=>{
+  if(!e.target.dataset.d) return;
+  cur=e.target.dataset.d;
+  [...e.currentTarget.children].forEach(b=>b.classList.toggle("on",b===e.target));
+  draw();
+});
+draw();
+</script>
+</body>
+</html>
